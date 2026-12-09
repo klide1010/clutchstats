@@ -202,6 +202,19 @@ Storico delle decisioni prese insieme a Claude. Serve come base per riprendere i
 - Home: riquadri (punti, da 3, rimbalzi) sulla stagione in corso, solo campionato; "V/P nelle ultime" senza le amichevoli.
 - Migrazione **0007** (`games.friendly`, `score_us`, `score_them`); API allenatore: `score` è quello scritto a mano se c'è.
 
+## 9 dicembre — numeri di maglia avversari e swipe sul campo
+
+- **Tastierino numerico** per il numero avversario ("+ N."): solo cifre, al massimo 2, con cancella e OK (prima era una finestra di testo
+  del browser). Il pulsante "+ N." sta subito dopo "Squadra", sempre a portata.
+- **Numeri che sparivano**: il numero scritto nel popup del tiro o dei tiri liberi non veniva salvato sull'avversario, quindi alla
+  azione dopo non c'era più. Ora ogni evento avversario con un numero nuovo lo aggiunge all'avversario, e l'elenco mostrato in partita
+  è l'unione dei numeri dell'avversario e di quelli già usati negli eventi della partita (`LiveGame.jerseyNumbers`): restano visibili
+  anche se un altro dispositivo sovrascrive l'avversario con la sync.
+- **Elenco numeri**: sul telefono due righe che scorrono in orizzontale, "Squadra" e "+ N." fermi a sinistra; sul tablet griglia a più
+  righe con tutti i numeri visibili (prima l'ultima riga era tagliata).
+- **Swipe sul campo**: trascinando in orizzontale sul campo (almeno 50px, più orizzontale che verticale) si passa da Noi a Loro e
+  viceversa, in qualunque verso; lo swipe non registra un tiro.
+
 ## Cose aperte
 
 - Roster: numeri di maglia di Gabriele Giuliano, Ripamonti, Silvi e Storto (ora 90–93, inattivi).

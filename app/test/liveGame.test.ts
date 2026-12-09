@@ -267,6 +267,19 @@ it('addOpponentNumber persists a new jersey number on the opponent', async () =>
   expect((await opponentsRepo.get(lg.opponent.value.id))!.roster).toEqual([{ number: 12 }]);
 });
 
+it('un numero avversario usato in un evento resta tra i numeri, anche se il roster dell\'avversario lo perde', async () => {
+  const { opponentsRepo } = await import('../src/db');
+  await lg.setStarters(ids.slice(0, 5));
+  await lg.startPeriod();
+  await lg.addEvent({ type: 'SHOT_2', side: 'THEM', jerseyNumber: 23, made: true });
+  expect((await opponentsRepo.get(lg.opponent.value.id))!.roster).toEqual([{ number: 23 }]);
+  await lg.addOpponentNumber(7);
+  expect(lg.jerseyNumbers.value).toEqual([7, 23]);
+  // Un altro dispositivo sovrascrive l'avversario senza i numeri: quelli usati in partita restano visibili.
+  lg.opponent.value = { ...lg.opponent.value, roster: [] };
+  expect(lg.jerseyNumbers.value).toEqual([23]);
+});
+
 it('a player with 5 fouls is flagged as fouled out and cannot record further actions until substituted', async () => {
   await lg.setStarters(ids.slice(0, 5));
   await lg.startPeriod();

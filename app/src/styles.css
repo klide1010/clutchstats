@@ -262,7 +262,12 @@ input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: 0
 .them-bar { min-height: 68px; align-items: center; }
 .jersey-pad, .chips { display: flex; flex-wrap: wrap; margin: 0 -6px -6px 0; }
 .jersey-pad > *, .chips > * { margin: 0 6px 6px 0; }
-.jersey-pad { flex-wrap: nowrap; overflow-x: auto; }
+.jersey-pad { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* Telefono: numeri su due righe che scorrono in orizzontale; "Squadra" e "+ N." nella prima colonna, sempre visibili. */
+.them-bar .jersey-pad { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; grid-template-columns: max-content; grid-auto-columns: minmax(46px, max-content); grid-gap: 6px; gap: 6px; margin: 0; width: 100%; }
+.them-bar .jersey-pad > * { margin: 0; }
+.them-bar .jersey-pad .chip { min-height: 36px; padding: 4px 8px; }
+.them-bar .jersey-pad > :nth-child(-n+2) { position: -webkit-sticky; position: sticky; left: 0; z-index: 1; box-shadow: 6px 0 6px -2px var(--bg); }
 .chip { background: var(--surface); border: 1px solid var(--border-strong); color: var(--fg); border-radius: 999px; padding: 8px 12px; font-weight: 600; min-height: 40px; white-space: nowrap; }
 .chip.active { border: 2px solid var(--primary); background: var(--primary-soft); }
 .chip-lg { min-height: 48px; font-size: 1rem; }
@@ -294,8 +299,11 @@ input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: 0
   .tablet .game .player-name { flex: 1; font-size: 0.95rem; color: var(--fg); text-align: left; }
   .tablet .game .player-fouls { margin-top: 0; margin-left: 8px; }
   .tablet .game .them-bar { align-items: stretch; }
-  .tablet .game .jersey-pad { flex-wrap: wrap; overflow: visible; }
-  .tablet .game .jersey-pad .chip { min-height: 48px; min-width: 64px; font-size: 1rem; }
+  /* Tablet: griglia a più righe, tutti i numeri visibili senza scorrere (se non bastano, scorre la colonna). */
+  .tablet .game .jersey-pad { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); grid-auto-columns: auto; overflow: visible; }
+  .tablet .game .jersey-pad > * { position: static; box-shadow: none; }
+  .tablet .game .jersey-pad .chip { min-height: 40px; padding: 4px 2px; font-size: 1rem; }
+  .tablet .game .jersey-pad > :first-child { grid-column: span 2; }
   .tablet .game .action-grid { grid-area: actions; grid-template-columns: repeat(3, 1fr); padding-top: 8px; align-content: start; }
   .tablet .game .action-btn { min-height: 64px; font-size: 0.85rem; }
   .tablet .score-num { font-size: 2.8rem; }
@@ -417,3 +425,11 @@ table.stats.compact { min-width: 0; }
 .list li.edit-row { display: block; padding: 4px 0 12px; }
 .list li.edit-row > * + * { margin-left: 0; }
 .score-inputs input { font-size: 1.3rem; font-weight: 700; text-align: center; }
+
+/* Tastierino del numero di maglia avversario */
+.number-pad-backdrop { z-index: 60; }
+.number-pad { max-width: 360px; }
+.number-pad-display { font-family: var(--font-display); font-size: 2.4rem; font-weight: 700; text-align: center; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.number-pad-keys { display: grid; grid-template-columns: 1fr 1fr 1fr; grid-gap: 8px; gap: 8px; }
+.number-key { min-height: 56px; font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.chip-add { border-style: dashed; color: var(--muted); }

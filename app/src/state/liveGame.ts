@@ -51,6 +51,8 @@ export interface LiveGame {
   takeOver(): Promise<void>;
   restartFromScratch(): Promise<void>;
   addOpponentNumber(n: number): Promise<void>;
+  /** Numeri di maglia avversari da mostrare: quelli dell'avversario più quelli già usati in questa partita. */
+  jerseyNumbers: ReadonlySignal<number[]>;
   /** Ultimo fallo (non cancellato) fischiato a un giocatore, per annullarlo. */
   lastFoulOf(playerId: string): GameEvent | null;
   closeGame(): Promise<void>;
@@ -176,7 +178,13 @@ export async function openLiveGame(gameId: string): Promise<LiveGame> {
     if (input.side === 'US' && (input.type === 'SHOT_2' || input.type === 'SHOT_3' || input.type === 'FREE_THROW') && !input.playerId) throw new Error('Seleziona il giocatore');
     const reason = input.side === 'US' && input.playerId && input.type !== 'SUBSTITUTION' ? outReason(input.playerId) : null;
     if (reason) throw new Error(`${nameOf(input.playerId!)} ${reason}: va sostituito`);
-    return persist({ ...input, period: Math.max(1, gm.currentPeriod), clockSec: stampClock(input.clockSec) });
+    const saved = await persist({ ...input, period: Math.max(1, gm.currentPeriod), clockSec: stampClock(input.clockSec) });
+    // Un numero avversario nuovo (scritto nel popup del tiro o dei liberi) va salvato sull'avversario per le prossime azioni.
+    const n = input.jerseyNumber;
+    if (input.side === 'THEM' && n !== undefined && !opponent.value.roster.some((r) => r.number === n)) {
+      try { await addOpponentNumber(n); } catch { /* l'evento è salvato comunque: il numero resta visibile da jerseyNumbers */ }
+    }
+    return saved;
   };
 
   const markDeleted = async (e: GameEvent) => {
@@ -269,9 +277,15 @@ export async function openLiveGame(gameId: string): Promise<LiveGame> {
     await saveGame({ status: 'SCHEDULED', currentPeriod: 0, starters: [], ownerDevice: deviceId });
   };
 
-  const addOpponentNumber = async (n: number) => {
+  async function addOpponentNumber(n: number): Promise<void> {
     opponent.value = await addNumbers(opponent.value.id, [n]);
-  };
+  }
+
+  const jerseyNumbers = computed(() => {
+    const out = opponent.value.roster.map((r) => r.number);
+    for (const e of live.value) if (e.side === 'THEM' && e.jerseyNumber !== undefined && out.indexOf(e.jerseyNumber) < 0) out.push(e.jerseyNumber);
+    return out.sort((a, b) => a - b);
+  });
 
   const closeGame = async () => {
     if (periodOpen.value) await endPeriod();
@@ -294,7 +308,7 @@ export async function openLiveGame(gameId: string): Promise<LiveGame> {
 
   return {
     game, events, players, allPlayers, opponent, clock, boxScore, onCourt, bench, periodOpen, lineupPhase, foreignLive, fouledOut, foulStatus, coach, canUndo, lastEventLabel,
-    addEvent, undo, deleteEvent, startPeriod, endPeriod, substitute, setStarters, setPeriodLineup, setRoster, takeOver, restartFromScratch, addOpponentNumber, lastFoulOf, closeGame, reload,
+    addEvent, undo, deleteEvent, startPeriod, endPeriod, substitute, setStarters, setPeriodLineup, setRoster, takeOver, restartFromScratch, addOpponentNumber, jerseyNumbers, lastFoulOf, closeGame, reload,
     dispose: () => { stopSyncWatch(); clock.dispose(); },
   };
 }

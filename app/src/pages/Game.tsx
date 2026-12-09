@@ -132,7 +132,8 @@ export function Game({ id }: { id: string }) {
   const onCourtPlayers = lg.players.value.filter((p) => lg.onCourt.value.includes(p.id)).sort((a, b) => a.number - b.number);
   const playerFouls: Record<string, number> = {};
   for (const l of lg.boxScore.value.players) playerFouls[l.playerId] = l.pf;
-  const jerseyNumbers = lg.opponent.value.roster.map((r) => r.number);
+  const jerseyNumbers = lg.jerseyNumbers.value;
+  const setSide = (s: 'US' | 'THEM') => { if (side.value !== s) { side.value = s; resetSelection(); } };
   const liveShots = lg.events.value.filter((e) => !e.deleted && (e.type === 'SHOT_2' || e.type === 'SHOT_3' || e.type === 'FREE_THROW') && e.side === side.value && e.period === lg.game.value.currentPeriod);
 
   const onCourtTap = (x: number, y: number) => {
@@ -202,11 +203,12 @@ export function Game({ id }: { id: string }) {
     <div class="game">
       <TopBar lg={lg} onSubs={() => { setSubsOut(null); setPanel('subs'); }} onMenu={() => setPanel('menu')} />
       <div class="side-toggle seg">
-        <button class={`seg-btn${side.value === 'US' ? ' active' : ''}`} onClick={() => { side.value = 'US'; resetSelection(); }}>Noi</button>
-        <button class={`seg-btn${side.value === 'THEM' ? ' active' : ''}`} onClick={() => { side.value = 'THEM'; resetSelection(); }}>Loro</button>
+        <button class={`seg-btn${side.value === 'US' ? ' active' : ''}`} onClick={() => setSide('US')}>Noi</button>
+        <button class={`seg-btn${side.value === 'THEM' ? ' active' : ''}`} onClick={() => setSide('THEM')}>Loro</button>
       </div>
       <div class="court-wrap">
-        <Court onTap={onCourtTap} shots={liveShots} />
+        {/* Swipe orizzontale sul campo, in qualsiasi verso: passa da Noi a Loro e viceversa. */}
+        <Court onTap={onCourtTap} onSwipe={() => setSide(side.value === 'US' ? 'THEM' : 'US')} shots={liveShots} />
         {pendingAction.value && <div class="hint">Scegli il giocatore</div>}
       </div>
       {side.value === 'US' ? (

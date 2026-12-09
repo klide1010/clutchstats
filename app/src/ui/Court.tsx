@@ -2,6 +2,8 @@ import type { GameEvent } from '@bkstats/shared';
 
 interface Props {
   onTap?: (x: number, y: number) => void;
+  /** Trascinamento orizzontale sul campo (es. per passare da Noi a Loro): 'left' o 'right'. Non registra il tiro. */
+  onSwipe?: (dir: 'left' | 'right') => void;
   shots?: GameEvent[];
   class?: string;
 }
@@ -20,9 +22,34 @@ export function shotPosition(s: GameEvent): [number, number] | null {
 }
 
 /** Mezzo campo FIBA, viewBox in decimetri (150 × 140), canestro in alto. */
-export function Court({ onTap, shots, class: cls }: Props) {
+/** Spostamento minimo (px) perché un trascinamento conti come swipe e non come tocco. */
+export const SWIPE_MIN_PX = 50;
+
+/** Swipe orizzontale: abbastanza lungo e più orizzontale che verticale. */
+export function swipeDirection(dx: number, dy: number): 'left' | 'right' | null {
+  if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return null;
+  return dx < 0 ? 'left' : 'right';
+}
+
+let touchStart: { x: number; y: number } | null = null;
+let swipedAt = 0;
+
+export function Court({ onTap, onSwipe, shots, class: cls }: Props) {
+  const onTouchStart = (e: TouchEvent) => {
+    const t = e.touches[0];
+    touchStart = e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : null;
+  };
+  const onTouchEnd = (e: TouchEvent) => {
+    const t = e.changedTouches[0];
+    if (!touchStart || !t || !onSwipe) { touchStart = null; return; }
+    const dir = swipeDirection(t.clientX - touchStart.x, t.clientY - touchStart.y);
+    touchStart = null;
+    if (dir) { swipedAt = Date.now(); e.preventDefault(); onSwipe(dir); }
+  };
   const handle = (e: MouseEvent) => {
     if (!onTap) return;
+    // Il browser può mandare un click anche dopo uno swipe: non è un tiro.
+    if (Date.now() - swipedAt < 500) return;
     const svg = e.currentTarget as SVGSVGElement;
     let x: number;
     let y: number;
@@ -45,7 +72,8 @@ export function Court({ onTap, shots, class: cls }: Props) {
     onTap(Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000);
   };
   return (
-    <svg class={`court${cls ? ' ' + cls : ''}`} viewBox="0 0 150 140" preserveAspectRatio="xMidYMid meet" onClick={handle}>
+    <svg class={`court${cls ? ' ' + cls : ''}`} viewBox="0 0 150 140" preserveAspectRatio="xMidYMid meet" onClick={handle}
+      onTouchStart={onSwipe ? onTouchStart : undefined} onTouchEnd={onSwipe ? onTouchEnd : undefined}>
       <rect x="0" y="0" width="150" height="140" class="court-floor" />
       {/* area dei 3 secondi */}
       <rect x="50.5" y="0" width="49" height="58" class="court-line" />

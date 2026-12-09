@@ -116,3 +116,21 @@ it('Icon renders an inline svg with the icon class', async () => {
   expect(svg).toBeTruthy();
   expect(svg.getAttribute('aria-hidden')).toBe('true');
 });
+
+it('swipe orizzontale sul campo: chiama onSwipe e non registra un tiro', async () => {
+  const { swipeDirection } = await import('../src/ui/Court');
+  expect(swipeDirection(-80, 10)).toBe('left');
+  expect(swipeDirection(90, -20)).toBe('right');
+  expect(swipeDirection(30, 0)).toBeNull();
+  expect(swipeDirection(60, 70)).toBeNull();
+  const tap = vi.fn();
+  const swipe = vi.fn();
+  const { container } = render(<Court onTap={tap} onSwipe={swipe} />);
+  const svg = container.querySelector('svg')!;
+  svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 280, right: 300, bottom: 280, x: 0, y: 0, toJSON() {} }) as DOMRect;
+  fireEvent.touchStart(svg, { touches: [{ clientX: 250, clientY: 100 }] });
+  fireEvent.touchEnd(svg, { changedTouches: [{ clientX: 120, clientY: 110 }] });
+  fireEvent.click(svg, { clientX: 120, clientY: 110 });
+  expect(swipe).toHaveBeenCalledWith('left');
+  expect(tap).not.toHaveBeenCalled();
+});
