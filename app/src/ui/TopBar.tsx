@@ -1,5 +1,6 @@
 import { periodLengthSec, teamFoulPeriod } from '@bkstats/shared';
 import type { LiveGame } from '../state/liveGame';
+import { undoLast } from '../state/liveUi';
 import { useRef } from 'preact/hooks';
 import { myTeam } from '../state/team';
 import { Icon } from './Icon';
@@ -71,7 +72,7 @@ export function TopBar({ lg, onSubs, onMenu }: Props) {
         <span class="score-row"><span class="score-meta"><span class="timeouts" title="Timeout loro">TO {themTO}</span> · <span class={`fouls${themFouls >= 4 ? ' bonus' : ''}`}>F{themFouls}</span></span><span class="score-num">{bs.score.them}</span></span>
       </div>
       <div class="topbar-actions">
-        <button class="btn btn-sm btn-icon" disabled={!lg.canUndo.value} onClick={() => void lg.undo()}><Icon name="undo" size={16} class="ic-data" /> Undo</button>
+        <button class="btn btn-sm btn-icon" disabled={!lg.canUndo.value} onClick={() => void undoLast(lg)}><Icon name="undo" size={16} class="ic-data" /> Undo</button>
         <button class="btn btn-sm btn-icon" onClick={onSubs}><Icon name="swap" size={16} class="ic-data" /> Cambi</button>
         <button class="btn btn-sm btn-icon icon-only" onClick={onMenu} aria-label="Menu"><Icon name="menu" size={18} /></button>
       </div>

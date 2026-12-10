@@ -4,7 +4,7 @@ import { ensureTeam, savePlayer } from '../src/state/team';
 import { findOrCreateOpponent, opponents } from '../src/state/opponents';
 import { createGame, games } from '../src/state/games';
 import { openLiveGame, type LiveGame } from '../src/state/liveGame';
-import { side, selectedPlayerId, selectedJersey, pendingAction, resetSelection, onPlayerTap, onActionTap, lastToast } from '../src/state/liveUi';
+import { side, selectedPlayerId, selectedJersey, pendingAction, resetSelection, onPlayerTap, onActionTap, lastToast, freeThrowOpen, onFreeThrowTap, undoLast } from '../src/state/liveUi';
 
 let lg: LiveGame;
 let ids: string[];
@@ -89,4 +89,35 @@ it('a double tap while a commit is in flight records one event', async () => {
   await onPlayerTap(ids[0], lg);
   await Promise.all([onActionTap('STEAL', lg), onActionTap('STEAL', lg)]);
   expect(lg.events.value.filter((e) => e.type === 'STEAL')).toHaveLength(1);
+});
+
+it('Undo dice cosa ha annullato, con un messaggio di tipo "undo"', async () => {
+  await onPlayerTap(ids[0], lg);
+  await onActionTap('REBOUND_DEF', lg);
+  await undoLast(lg);
+  expect(lastToast.value).toEqual({ message: 'Annullato: #4 C0 · Rimbalzo dif.', kind: 'undo' });
+  expect(lg.events.value.filter((e) => !e.deleted).some((e) => e.type === 'REBOUND_DEF')).toBe(false);
+});
+
+it('Tiro libero come le altre azioni: senza giocatore chiede prima il giocatore, poi apre i liberi', async () => {
+  freeThrowOpen.value = false;
+  onFreeThrowTap();
+  expect(freeThrowOpen.value).toBe(false);
+  expect(pendingAction.value).toBe('FREE_THROW');
+  await onPlayerTap(ids[2], lg);
+  expect(selectedPlayerId.value).toBe(ids[2]);
+  expect(pendingAction.value).toBeNull();
+  expect(freeThrowOpen.value).toBe(true);
+});
+
+it('Tiro libero con il giocatore già scelto, o per gli avversari, apre subito i liberi', () => {
+  freeThrowOpen.value = false;
+  selectedPlayerId.value = ids[1];
+  onFreeThrowTap();
+  expect(freeThrowOpen.value).toBe(true);
+  freeThrowOpen.value = false;
+  resetSelection();
+  side.value = 'THEM';
+  onFreeThrowTap();
+  expect(freeThrowOpen.value).toBe(true);
 });

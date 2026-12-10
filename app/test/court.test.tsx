@@ -54,9 +54,9 @@ it('ShotPopup for THEM confirms a miss directly with the optional jersey', () =>
 
 it('FreeThrowPopup does not advance when the save fails', async () => {
   const { FreeThrowPopup } = await import('../src/ui/FreeThrowPopup');
-  const onShot = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  const onShot = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce('e1');
   const onClose = vi.fn();
-  const { container } = render(<FreeThrowPopup side="US" onCourt={five} selectedPlayerId="p0" onShot={onShot} onClose={onClose} />);
+  const { container } = render(<FreeThrowPopup side="US" who="#4 C0" onShot={onShot} onUndo={() => true} onClose={onClose} />);
   fireEvent.click(screen.getByRole('button', { name: '2' }));
   fireEvent.click(screen.getByRole('button', { name: 'Segnato' }));
   await new Promise((r) => setTimeout(r, 0));
@@ -64,6 +64,28 @@ it('FreeThrowPopup does not advance when the save fails', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Segnato' }));
   await new Promise((r) => setTimeout(r, 0));
   expect(container.querySelectorAll('.ft-dot.made')).toHaveLength(1);
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+it('FreeThrowPopup: niente elenco giocatori, solo chi tira e 1/2/3; "Annulla ultimo" toglie l\'ultimo libero', async () => {
+  const { FreeThrowPopup } = await import('../src/ui/FreeThrowPopup');
+  const onShot = vi.fn().mockResolvedValueOnce('e1').mockResolvedValueOnce('e2');
+  const onUndo = vi.fn().mockResolvedValue(true);
+  const onClose = vi.fn();
+  const { container } = render(<FreeThrowPopup side="US" who="#4 C0" onShot={onShot} onUndo={onUndo} onClose={onClose} />);
+  expect(screen.getByText('#4 C0')).toBeTruthy();
+  expect(container.querySelectorAll('.chip')).toHaveLength(0);
+  expect((screen.getByRole('button', { name: /Annulla ultimo/ }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: '2' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Segnato' }));
+  await new Promise((r) => setTimeout(r, 0));
+  fireEvent.click(screen.getByRole('button', { name: /Annulla ultimo/ }));
+  await new Promise((r) => setTimeout(r, 0));
+  expect(onUndo).toHaveBeenCalledWith('e1');
+  expect(container.querySelectorAll('.ft-dot.made')).toHaveLength(0);
+  fireEvent.click(screen.getByRole('button', { name: 'Sbagliato' }));
+  await new Promise((r) => setTimeout(r, 0));
+  expect(container.querySelectorAll('.ft-dot.missed')).toHaveLength(1);
   expect(onClose).not.toHaveBeenCalled();
 });
 

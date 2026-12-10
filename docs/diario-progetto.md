@@ -215,6 +215,15 @@ Storico delle decisioni prese insieme a Claude. Serve come base per riprendere i
 - **Swipe sul campo**: trascinando in orizzontale sul campo (almeno 50px, più orizzontale che verticale) si passa da Noi a Loro e
   viceversa, in qualunque verso; lo swipe non registra un tiro.
 
+## 10 dicembre — undo che dice cosa annulla, tiri liberi come le altre azioni
+
+- **Undo**: messaggio arancione (colore diverso dal verde delle conferme) con "↶ Annullato: …" e l'azione annullata, per 2 secondi.
+  Conferme e undo non bloccano più i tocchi sui pulsanti sotto.
+- **Tiro libero** come le altre azioni: con il giocatore già selezionato si apre subito il popup; senza, il tasto si accende e chiede
+  "Scegli il giocatore", poi si apre. Per gli avversari vale il numero selezionato (o la squadra). Nel popup non c'è più l'elenco dei
+  giocatori: solo chi tira, 1/2/3, Segnato/Sbagliato e **"Annulla ultimo"**, che toglie l'ultimo libero registrato dal popup (l'Undo
+  in alto è coperto dallo sfondo del popup).
+
 ## Cose aperte
 
 - Roster: numeri di maglia di Gabriele Giuliano, Ripamonti, Silvi e Storto (ora 90–93, inattivi).

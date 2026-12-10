@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import type { EventType, FoulKind, Side } from '@bkstats/shared';
-import type { AddEventInput, LiveGame } from './liveGame';
+import { eventLabel, type AddEventInput, type LiveGame } from './liveGame';
 import { toast, toastState } from '../ui/Toast';
 
 export const side = signal<Side>('US');
@@ -10,6 +10,8 @@ export const pendingAction = signal<EventType | null>(null);
 export const pendingFoulKind = signal<FoulKind>('PERSONAL');
 export const pendingShot = signal<{ x: number; y: number } | null>(null);
 export const lastToast = toastState;
+/** Popup dei tiri liberi aperto (per il giocatore selezionato, o per gli avversari col numero selezionato). */
+export const freeThrowOpen = signal(false);
 
 /** Azioni che non richiedono un giocatore lato Noi. */
 const TEAM_ONLY: ReadonlySet<EventType> = new Set<EventType>(['TIMEOUT']);
@@ -52,7 +54,33 @@ export async function commit(lg: LiveGame, type: EventType): Promise<boolean> {
   }
 }
 
+/** Undo dell'ultima azione, con un messaggio (di colore diverso) che dice cosa è stato annullato. */
+export async function undoLast(lg: LiveGame): Promise<void> {
+  try {
+    const e = await lg.undo();
+    if (e) toast(`Annullato: ${eventLabel(e, lg.allPlayers.peek())}`, 'undo');
+  } catch {
+    toast('Undo fallito, riprova', 'error');
+  }
+}
+
+/** Tasto "Tiro libero": come le altre azioni, senza giocatore selezionato chiede prima il giocatore. */
+export function onFreeThrowTap(): void {
+  if (side.value === 'US' && !selectedPlayerId.value) {
+    pendingAction.value = pendingAction.value === 'FREE_THROW' ? null : 'FREE_THROW';
+    return;
+  }
+  pendingAction.value = null;
+  freeThrowOpen.value = true;
+}
+
 export async function onPlayerTap(id: string, lg: LiveGame): Promise<void> {
+  if (pendingAction.value === 'FREE_THROW') {
+    selectedPlayerId.value = id;
+    pendingAction.value = null;
+    freeThrowOpen.value = true;
+    return;
+  }
   if (pendingAction.value) {
     if (inFlight) return;
     selectedPlayerId.value = id;

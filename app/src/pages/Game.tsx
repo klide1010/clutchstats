@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { shotValueFromPosition, type FoulKind } from '@bkstats/shared';
 import { openLiveGame, type LiveGame } from '../state/liveGame';
-import { side, selectedPlayerId, selectedJersey, pendingAction, pendingShot, pendingFoulKind, resetSelection, onPlayerTap, onActionTap } from '../state/liveUi';
+import { side, selectedPlayerId, selectedJersey, pendingAction, pendingShot, pendingFoulKind, resetSelection, onPlayerTap, onActionTap, freeThrowOpen, onFreeThrowTap } from '../state/liveUi';
+import { eventLabel } from '../state/liveGame';
 import { TopBar } from '../ui/TopBar';
 import { Court } from '../ui/Court';
 import { ShotPopup } from '../ui/ShotPopup';
@@ -90,7 +91,6 @@ function Lineup({ lg }: { lg: LiveGame }) {
 export function Game({ id }: { id: string }) {
   const [lg, setLg] = useState<LiveGame | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [ft, setFt] = useState(false);
   const [foulChooser, setFoulChooser] = useState(false);
   const [panel, setPanel] = useState<'none' | 'subs' | 'menu'>('none');
   const [subsOut, setSubsOut] = useState<string | null>(null);
@@ -100,6 +100,7 @@ export function Game({ id }: { id: string }) {
     let disposed = false;
     let instance: LiveGame | null = null;
     resetSelection();
+    freeThrowOpen.value = false;
     side.value = 'US';
     openLiveGame(id).then((l) => { if (disposed) l.dispose(); else { instance = l; setLg(l); } }).catch((e) => setError(e instanceof Error ? e.message : 'Errore'));
     return () => { disposed = true; instance?.dispose(); };
@@ -153,13 +154,34 @@ export function Game({ id }: { id: string }) {
     }
   };
 
-  const freeThrow = async (made: boolean, playerId?: string, jerseyNumber?: number): Promise<boolean> => {
+  // Tiri liberi per il giocatore (o il numero avversario) scelto prima di aprire il popup.
+  const ftShooter = lg.players.value.find((p) => p.id === selectedPlayerId.value);
+  const ftWho = side.value === 'US'
+    ? (ftShooter ? `#${ftShooter.number} ${displayName(ftShooter)}` : 'Noi')
+    : (selectedJersey.value !== null ? `Loro #${selectedJersey.value}` : 'Loro (squadra)');
+  const freeThrow = async (made: boolean): Promise<string | null> => {
     try {
-      await lg.addEvent({ type: 'FREE_THROW', side: side.value, playerId, jerseyNumber, made });
+      const e = await lg.addEvent({
+        type: 'FREE_THROW', side: side.value, made,
+        playerId: side.value === 'US' ? selectedPlayerId.value ?? undefined : undefined,
+        jerseyNumber: side.value === 'THEM' ? selectedJersey.value ?? undefined : undefined,
+      });
       toast(lg.lastEventLabel.peek(), 'ok');
-      return true;
+      return e.id;
     } catch (e) {
-      toast(e instanceof Error && (e.message === 'Periodo non aperto' || e.message === 'Partita chiusa') ? e.message : 'Salvataggio fallito, riprova', 'error');
+      const msg = e instanceof Error ? e.message : '';
+      toast(msg === 'Periodo non aperto' || msg === 'Partita chiusa' || msg === 'Seleziona il giocatore' || msg.includes('va sostituito') ? msg : 'Salvataggio fallito, riprova', 'error');
+      return null;
+    }
+  };
+  const undoFreeThrow = async (id: string): Promise<boolean> => {
+    const e = lg.events.peek().find((x) => x.id === id);
+    try {
+      await lg.deleteEvent(id);
+      if (e) toast(`Annullato: ${eventLabel(e, lg.allPlayers.peek())}`, 'undo');
+      return true;
+    } catch {
+      toast('Operazione fallita, riprova', 'error');
       return false;
     }
   };
@@ -218,7 +240,7 @@ export function Game({ id }: { id: string }) {
           <JerseyPad numbers={jerseyNumbers} selected={selectedJersey.value} onSelect={(n) => { selectedJersey.value = n; if (n !== null && !jerseyNumbers.includes(n)) void lg.addOpponentNumber(n); }} />
         </div>
       )}
-      <ActionGrid side={side.value} pending={pendingAction.value} onAction={(t) => void onActionTap(t, lg)} onFreeThrow={() => setFt(true)} onFoulLongPress={() => setFoulChooser(true)} />
+      <ActionGrid side={side.value} pending={pendingAction.value} onAction={(t) => void onActionTap(t, lg)} onFreeThrow={onFreeThrowTap} onFoulLongPress={() => setFoulChooser(true)} />
       <LiveFeed lg={lg} />
 
       {pendingShot.value && (
@@ -229,9 +251,9 @@ export function Game({ id }: { id: string }) {
           onConfirm={confirmShot} onCancel={() => (pendingShot.value = null)}
         />
       )}
-      {ft && (
-        <FreeThrowPopup side={side.value} onCourt={onCourtPlayers} selectedPlayerId={selectedPlayerId.value} jerseyNumbers={jerseyNumbers} selectedJersey={selectedJersey.value}
-          onShot={freeThrow} onClose={() => { setFt(false); resetSelection(); }} />
+      {freeThrowOpen.value && (
+        <FreeThrowPopup side={side.value} who={ftWho} onShot={freeThrow} onUndo={undoFreeThrow}
+          onClose={() => { freeThrowOpen.value = false; resetSelection(); }} />
       )}
       {foulChooser && <FoulChooser side={side.value} onPlayerFoul={(k) => void chooseFoul(k)} onCoachFoul={(k) => void coachFoul(k)} onClose={() => setFoulChooser(false)} />}
       {panel === 'subs' && <SubsPanel lg={lg} initialOut={subsOut} onClose={() => { setPanel('none'); setSubsOut(null); }} />}

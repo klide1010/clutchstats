@@ -199,6 +199,12 @@ input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: 0
   box-shadow: var(--shadow); z-index: 50; max-width: 90vw;
 }
 .toast-error { background: var(--err); }
+/* Undo: colore diverso dalla conferma verde, per capire subito che un'azione è stata annullata. */
+.toast-undo { background: var(--accent); color: #1A1200; }
+.toast { width: -webkit-max-content; width: max-content; text-align: center; }
+/* Conferme e undo spariscono da sole: non devono bloccare i tocchi sui pulsanti sotto (es. Segnato/Sbagliato). */
+.toast-ok, .toast-undo { pointer-events: none; }
+.toast-undo::before { content: "\21B6  "; font-weight: 700; }
 
 /* ---- Login ---- */
 .login { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; }
@@ -433,3 +439,6 @@ table.stats.compact { min-width: 0; }
 .number-pad-keys { display: grid; grid-template-columns: 1fr 1fr 1fr; grid-gap: 8px; gap: 8px; }
 .number-key { min-height: 56px; font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .chip-add { border-style: dashed; color: var(--muted); }
+
+/* Tiri liberi: chi tira */
+.ft-who { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; }
