@@ -8,6 +8,7 @@ import { navigate } from '../router';
 import { IcsImport, fmtDate } from '../ui/IcsImport';
 import { toast } from '../ui/Toast';
 import { Icon } from '../ui/Icon';
+import { GameScore } from '../ui/GameScore';
 import { PageTitle } from '../ui/PageTitle';
 import { groupGames, venueLabel, type Score } from '../model/gameView';
 
@@ -128,26 +129,23 @@ async function reopen(g: Game): Promise<void> {
 interface RowProps { g: Game; name: string; score?: Score; editing: boolean; onOpen: () => void; onEdit: () => void; onDone: () => void }
 
 function GameRow({ g, name, score, editing, onOpen, onEdit, onDone }: RowProps) {
-  const result = score ? (score.us > score.them ? 'won' : score.us < score.them ? 'lost' : 'tie') : null;
   const resultOnly = isResultOnly(g);
   const canDelete = g.status === 'SCHEDULED' || resultOnly;
+  // Griglia: pallino | partita | risultato (colonna fissa, allineata); sotto, le azioni.
   return (
     <>
-      <li>
+      <li class="game-row">
         <span class={`game-dot ${g.status.toLowerCase()}`} aria-hidden="true" />
-        <span style="flex:1;min-width:0" onClick={onOpen}>
+        <span class="game-info" onClick={onOpen}>
           <b>{g.home ? 'vs' : '@'} {name}</b>{g.friendly && <span class="tag">Amichevole</span>}<br />
           <span class="muted">{fmtDate(g.date)}{g.venue ? ` · ${venueLabel(g.venue)}` : ''}{g.useClock ? ' · cronometro' : ''}{resultOnly ? ' · solo risultato' : ''}</span>
         </span>
-        {score && (
-          <span class="game-score" onClick={onOpen}>
-            <b>{score.us}–{score.them}</b>
-            <span class={`result-badge ${result}`}>{result === 'won' ? 'V' : result === 'lost' ? 'P' : 'N'}</span>
-          </span>
-        )}
-        {g.status === 'CLOSED' && <button class="btn btn-sm btn-icon icon-only btn-ghost" aria-label="Riapri partita" title="Riapri partita" onClick={() => void reopen(g)}><Icon name="play" size={16} /></button>}
-        <button class="btn btn-sm btn-icon icon-only btn-ghost" aria-label="Modifica" title="Modifica punteggio" onClick={onEdit}><Icon name="edit" size={16} /></button>
-        {canDelete && <button class="btn btn-sm btn-icon icon-only btn-ghost danger" aria-label="Elimina" onClick={() => { if (confirm('Eliminare la partita?')) void removeGame(g.id); }}><Icon name="trash" size={16} /></button>}
+        <span onClick={onOpen}><GameScore score={score} /></span>
+        <span class="game-actions">
+          {g.status === 'CLOSED' && <button class="btn btn-sm btn-icon btn-ghost" aria-label="Riapri partita" onClick={() => void reopen(g)}><Icon name="play" size={16} /> Riapri</button>}
+          <button class="btn btn-sm btn-icon btn-ghost" aria-label="Modifica" onClick={onEdit}><Icon name="edit" size={16} /> Modifica</button>
+          {canDelete && <button class="btn btn-sm btn-icon btn-ghost danger" aria-label="Elimina" onClick={() => { if (confirm('Eliminare la partita?')) void removeGame(g.id); }}><Icon name="trash" size={16} /> Elimina</button>}
+        </span>
       </li>
       {editing && <li class="edit-row"><GameEditForm g={g} onDone={onDone} /></li>}
     </>

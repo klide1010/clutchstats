@@ -423,7 +423,15 @@ table.stats.compact { min-width: 0; }
 .history .history-period { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0 6px; border-bottom: 2px solid var(--border-strong); font-family: var(--font-display); font-weight: 700; letter-spacing: 0.06em; }
 .history .run-score { flex: 0 0 auto; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; }
 .list-section { margin: 8px 0 0; }
-.game-score { flex: 0 0 auto; display: flex; align-items: center; font-variant-numeric: tabular-nums; }
+.game-score { flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-end; font-variant-numeric: tabular-nums; min-width: 6.2em; }
+/* Riga partita del calendario: pallino | partita | risultato in colonna; sotto, allineate a destra, le azioni. */
+.list li.game-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; grid-column-gap: 10px; column-gap: 10px; align-items: center; padding: 10px 0 6px; }
+.list li.game-row > * + * { margin-left: 0; }
+.game-row .game-info { min-width: 0; }
+.game-row .game-actions { grid-column: 2 / -1; display: flex; justify-content: flex-end; margin-top: 4px; }
+.game-row .game-actions > * + * { margin-left: 4px; }
+.game-row .game-actions .btn { min-height: 32px; padding: 0 10px; font-size: 0.8rem; }
+.game-row .game-actions .btn > .icon { margin-right: 5px; }
 .game-score > * + * { margin-left: 6px; }
 .result-badge { display: inline-block; min-width: 1.6em; letter-spacing: 0.04em; padding: 1px 4px; border-radius: 4px; text-align: center; font-size: 0.75rem; font-weight: 700; color: #fff; }
 .result-badge.won { background: var(--ok); }

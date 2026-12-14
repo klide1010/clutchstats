@@ -262,6 +262,12 @@ Storico delle decisioni prese insieme a Claude. Serve come base per riprendere i
   che l'account sia klide10@gmail.com. Sul Mac il progetto ora usa il profilo `personal` (`scripts/cf-profile.sh personal`); il
   wrangler globale era stato collegato per sbaglio all'account personale durante un deploy dal Mac col profilo `work`.
 
+## 15 dicembre — risultati allineati
+
+- **Home, ultime partite** e **calendario**: risultato con la lettera (V verde, P rossa, N grigia) in una colonna fissa a destra,
+  così punteggi e lettere sono incolonnati (`ui/GameScore.tsx`). Nel calendario ogni partita è una griglia: pallino | partita | risultato,
+  e sotto, allineate a destra, le azioni con icona e scritta (Riapri, Modifica, Elimina) al posto delle sole icone.
+
 ## Cose aperte
 
 - Roster: numeri di maglia di Gabriele Giuliano, Ripamonti, Silvi e Storto (ora 90–93, inattivi).

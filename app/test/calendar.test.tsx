@@ -81,3 +81,14 @@ it('partita giocata: pulsante Riapri', async () => {
   await waitFor(() => expect(games.value.find((x) => x.id === g.id)!.status).toBe('LIVE'));
   ask.mockRestore();
 });
+
+it('riga partita: risultato con lettera a destra e azioni nella riga sotto', async () => {
+  await seed();
+  calendarTab.value = 'played';
+  const { container } = render(<Calendar />);
+  await screen.findByText('61–58');
+  const row = container.querySelector('li.game-row')!;
+  expect(row.querySelector('.game-score .result-badge.won')).not.toBeNull();
+  const actions = row.querySelector('.game-actions')!;
+  expect(actions.querySelectorAll('button')).toHaveLength(3); // riapri, modifica, cestino
+});

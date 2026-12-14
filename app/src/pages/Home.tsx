@@ -10,6 +10,7 @@ import { navigate } from '../router';
 import { fmtDate } from '../ui/IcsImport';
 import { SyncButton } from '../ui/SyncButton';
 import { Icon } from '../ui/Icon';
+import { GameScore } from '../ui/GameScore';
 import { computeSeason, seasonGames, seasonOf } from '../model/season';
 import { fmtPct } from '../model/export';
 import { venueLabel } from '../model/gameView';
@@ -89,8 +90,8 @@ export function Home() {
           <ul class="list">
             {recent.map((g) => (
               <li key={g.id} onClick={() => navigate(isResultOnly(g) ? '#/calendar' : `#/stats/${g.id}`)}>
-                <span style="flex:1">{g.home ? 'vs' : '@'} {oppName(g)}{g.friendly && <span class="tag">Amichevole</span>}<br /><span class="muted">{fmtDate(g.date)}</span></span>
-                <b>{scores[g.id] ? `${scores[g.id].us} – ${scores[g.id].them}` : ''}</b>
+                <span style="flex:1;min-width:0">{g.home ? 'vs' : '@'} {oppName(g)}{g.friendly && <span class="tag">Amichevole</span>}<br /><span class="muted">{fmtDate(g.date)}</span></span>
+                <GameScore score={scores[g.id]} />
               </li>
             ))}
           </ul>
