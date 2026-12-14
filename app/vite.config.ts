@@ -3,10 +3,17 @@ import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+/** Versione = data e ora della build (Roma): finisce nell'app e in /version.json, che l'app legge senza cache per sapere se c'è un rilascio nuovo. */
+const BUILD = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Rome' }).slice(0, 16);
+
 export default defineConfig({
-  define: { __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.1') },
+  define: { __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.1'), __APP_BUILD__: JSON.stringify(BUILD) },
   plugins: [
     preact(),
+    {
+      name: 'version-json',
+      generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: BUILD }) }); },
+    },
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icons/*.png', 'clutchstats-mark.png', 'logo-team.png', 'sw-polyfills.js'],

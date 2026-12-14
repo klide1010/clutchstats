@@ -6,6 +6,8 @@ import { PlayerPicker } from './PlayerPicker';
 import { toast } from './Toast';
 import { trySync, syncState } from '../api/sync';
 import { Icon } from './Icon';
+import { NameModeToggle } from './NameModeToggle';
+import { AppUpdate } from './AppUpdate';
 
 interface Props {
   lg: LiveGame;
@@ -54,6 +56,8 @@ export function GameMenu({ lg, onClose, onClosed }: Props) {
             <button class="btn btn-block" onClick={() => navigate(`#/stats/${g.id}`)}>Statistiche</button>
             <button class="btn btn-block btn-icon btn-danger" onClick={closeGame}><Icon name="flag" size={18} /> Chiudi partita</button>
             <button class="btn btn-block btn-sm" onClick={() => navigate('#/calendar')}>Esci (la partita resta in corso)</button>
+            <NameModeToggle />
+            <AppUpdate />
           </>
         )}
         {view === 'history' && <EventHistory lg={lg} />}

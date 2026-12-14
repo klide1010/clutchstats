@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import { computeBoxScore, isResultOnly, manualScore, type Game } from '@bkstats/shared';
 import { eventsRepo, playersRepo } from '../db';
-import { games, loadGames, createGame, removeGame, setResult, clearResult, updateGame } from '../state/games';
+import { games, loadGames, createGame, removeGame, setResult, clearResult, updateGame, gameActionCount, replaceWithResult, reopenGame } from '../state/games';
 import { loadOpponents, opponents, findOrCreateOpponent } from '../state/opponents';
 import { navigate } from '../router';
 import { IcsImport, fmtDate } from '../ui/IcsImport';
@@ -65,23 +65,37 @@ function NewGameForm({ onDone }: { onDone: () => void }) {
 const scoreValue = (v: string): number | null => (/^\d{1,3}$/.test(v.trim()) ? Number(v.trim()) : null);
 
 /**
- * Matita del calendario: amichevole sì/no e, per le partite senza statistiche, il solo risultato.
- * Lasciando vuoti i punteggi la partita resta (o torna) da giocare.
+ * Matita del calendario. Partite da giocare: risultato (lasciando vuoto resta da giocare) e amichevole sì/no.
+ * Partite in corso o giocate: solo il punteggio. Se ci sono azioni registrate, scrivere il risultato le cancella:
+ * si chiede conferma (in corso: cancellare tutto e tenere il solo risultato? chiusa: perdere tutte le statistiche?).
  */
 export function GameEditForm({ g, onDone }: { g: Game; onDone: () => void }) {
-  const canScore = g.status === 'SCHEDULED' || isResultOnly(g);
+  const upcoming = g.status === 'SCHEDULED';
+  const resultOnly = isResultOnly(g);
   const m = manualScore(g);
   const [us, setUs] = useState(m ? String(m.us) : '');
   const [them, setThem] = useState(m ? String(m.them) : '');
   const [friendly, setFriendly] = useState(!!g.friendly);
   const empty = us.trim() === '' && them.trim() === '';
-  const valid = !canScore || empty || (scoreValue(us) !== null && scoreValue(them) !== null);
+  const both = scoreValue(us) !== null && scoreValue(them) !== null;
+  // Vuoto ammesso solo dove "da giocare" ha senso: partita programmata o col solo risultato.
+  const valid = both || (empty && (upcoming || resultOnly));
 
   const save = async () => {
-    if (friendly !== !!g.friendly) await updateGame(g.id, { friendly });
-    if (canScore) {
-      if (!empty) await setResult(g.id, scoreValue(us)!, scoreValue(them)!);
-      else if (m) await clearResult(g.id);
+    if (upcoming && friendly !== !!g.friendly) await updateGame(g.id, { friendly });
+    if (empty) {
+      if (m) await clearResult(g.id);
+    } else if (resultOnly) {
+      await setResult(g.id, scoreValue(us)!, scoreValue(them)!);
+    } else {
+      const n = await gameActionCount(g.id);
+      if (n > 0) {
+        const q = g.status === 'CLOSED'
+          ? `La partita è finita con le statistiche (${n} azioni). Scrivendo solo il risultato perderai tutte le statistiche. Continuare?`
+          : `La partita è in corso con ${n} azioni registrate. Cancellare tutto e tenere solo il risultato?`;
+        if (!confirm(q)) return;
+      }
+      await replaceWithResult(g.id, scoreValue(us)!, scoreValue(them)!);
     }
     toast('Partita aggiornata');
     onDone();
@@ -89,20 +103,26 @@ export function GameEditForm({ g, onDone }: { g: Game; onDone: () => void }) {
 
   return (
     <div class="game-edit stack">
-      {canScore && (
-        <div class="row score-inputs">
-          <label>Noi<input type="number" inputMode="numeric" min={0} value={us} onInput={(e) => setUs((e.target as HTMLInputElement).value)} /></label>
-          <label>Loro<input type="number" inputMode="numeric" min={0} value={them} onInput={(e) => setThem((e.target as HTMLInputElement).value)} /></label>
-        </div>
-      )}
-      {canScore && <span class="muted" style="font-size:0.8rem">Solo risultato: niente statistiche. Lascia vuoto per tenerla da giocare.</span>}
-      <label class="row" style="color:var(--fg)"><input type="checkbox" style="width:auto;flex:0" checked={friendly} onChange={(e) => setFriendly((e.target as HTMLInputElement).checked)} /> Amichevole (non conta in stagione)</label>
+      <div class="row score-inputs">
+        <label>Noi<input type="number" inputMode="numeric" min={0} value={us} onInput={(e) => setUs((e.target as HTMLInputElement).value)} /></label>
+        <label>Loro<input type="number" inputMode="numeric" min={0} value={them} onInput={(e) => setThem((e.target as HTMLInputElement).value)} /></label>
+      </div>
+      <span class="muted" style="font-size:0.8rem">{upcoming || resultOnly ? 'Solo risultato: niente statistiche. Lascia vuoto per tenerla da giocare.' : 'Solo risultato: le azioni registrate verranno cancellate.'}</span>
+      {upcoming && <label class="row" style="color:var(--fg)"><input type="checkbox" style="width:auto;flex:0" checked={friendly} onChange={(e) => setFriendly((e.target as HTMLInputElement).checked)} /> Amichevole (non conta in stagione)</label>}
       <div class="row">
         <button class="btn" onClick={onDone}>Annulla</button>
         <button class="btn btn-primary" disabled={!valid} onClick={save}>Salva</button>
       </div>
     </div>
   );
+}
+
+/** Riapri: con statistiche si torna alla partita in corso, col solo risultato la partita torna da giocare. */
+async function reopen(g: Game): Promise<void> {
+  const resultOnly = isResultOnly(g);
+  if (!confirm(resultOnly ? 'Riaprire la partita? Il risultato scritto viene tolto e torna da giocare.' : 'Riaprire la partita per continuare a registrare?')) return;
+  await reopenGame(g.id);
+  if (resultOnly) { calendarTab.value = 'todo'; toast('Partita riaperta'); } else navigate(`#/game/${g.id}`);
 }
 
 interface RowProps { g: Game; name: string; score?: Score; editing: boolean; onOpen: () => void; onEdit: () => void; onDone: () => void }
@@ -125,7 +145,8 @@ function GameRow({ g, name, score, editing, onOpen, onEdit, onDone }: RowProps) 
             <span class={`result-badge ${result}`}>{result === 'won' ? 'V' : result === 'lost' ? 'P' : 'N'}</span>
           </span>
         )}
-        {g.status !== 'LIVE' && <button class="btn btn-sm btn-icon icon-only btn-ghost" aria-label="Modifica" onClick={onEdit}><Icon name="edit" size={16} /></button>}
+        {g.status === 'CLOSED' && <button class="btn btn-sm btn-icon icon-only btn-ghost" aria-label="Riapri partita" title="Riapri partita" onClick={() => void reopen(g)}><Icon name="play" size={16} /></button>}
+        <button class="btn btn-sm btn-icon icon-only btn-ghost" aria-label="Modifica" title="Modifica punteggio" onClick={onEdit}><Icon name="edit" size={16} /></button>
         {canDelete && <button class="btn btn-sm btn-icon icon-only btn-ghost danger" aria-label="Elimina" onClick={() => { if (confirm('Eliminare la partita?')) void removeGame(g.id); }}><Icon name="trash" size={16} /></button>}
       </li>
       {editing && <li class="edit-row"><GameEditForm g={g} onDone={onDone} /></li>}

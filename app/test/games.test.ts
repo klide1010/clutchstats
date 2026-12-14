@@ -49,3 +49,41 @@ it('setResult chiude la partita col solo risultato, clearResult la riporta da gi
   expect(back).not.toHaveProperty('scoreUs');
   expect(back).not.toHaveProperty('scoreThem');
 });
+
+import { eventsRepo } from '../src/db';
+import { gameActionCount, replaceWithResult, reopenGame } from '../src/state/games';
+
+async function withEvents(status: 'LIVE' | 'CLOSED', actions: number) {
+  const g = await createGame({ opponentId: 'o1', date: '2026-10-18T18:30:00.000Z', home: true, useClock: false });
+  await updateGame(g.id, { status, currentPeriod: 1, starters: ['a', 'b', 'c', 'd', 'e'] });
+  await eventsRepo.put({ id: 'ps', gameId: g.id, seq: 1, period: 1, side: 'US', type: 'PERIOD_START', createdAt: 1 });
+  for (let i = 0; i < actions; i++) await eventsRepo.put({ id: `e${i}`, gameId: g.id, seq: 2 + i, period: 1, side: 'US', type: 'STEAL', playerId: 'a', createdAt: 1 });
+  return g;
+}
+
+it('gameActionCount conta le azioni vere (non inizio/fine periodo)', async () => {
+  const g = await withEvents('LIVE', 3);
+  expect(await gameActionCount(g.id)).toBe(3);
+  const g0 = await withEvents('LIVE', 0);
+  expect(await gameActionCount(g0.id)).toBe(0);
+});
+
+it('replaceWithResult cancella le azioni e lascia solo il risultato', async () => {
+  const g = await withEvents('CLOSED', 2);
+  await replaceWithResult(g.id, 70, 64);
+  const saved = games.value.find((x) => x.id === g.id)!;
+  expect(saved).toMatchObject({ status: 'CLOSED', scoreUs: 70, scoreThem: 64, currentPeriod: 0 });
+  expect((await eventsRepo.byGame(g.id)).every((e) => e.deleted)).toBe(true);
+});
+
+it('reopenGame: con statistiche torna in corso, con il solo risultato torna da giocare', async () => {
+  const g = await withEvents('CLOSED', 2);
+  await reopenGame(g.id);
+  expect(games.value.find((x) => x.id === g.id)!.status).toBe('LIVE');
+  const r = await createGame({ opponentId: 'o1', date: '2026-10-20T18:30:00.000Z', home: true, useClock: false });
+  await setResult(r.id, 50, 40);
+  await reopenGame(r.id);
+  const back = games.value.find((x) => x.id === r.id)!;
+  expect(back.status).toBe('SCHEDULED');
+  expect(back.scoreUs).toBeUndefined();
+});

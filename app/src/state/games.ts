@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
-import { newId, type Game } from '@bkstats/shared';
-import { gamesRepo, meta } from '../db';
+import { isResultOnly, newId, type Game } from '@bkstats/shared';
+import { eventsRepo, gamesRepo, meta } from '../db';
 import { ensureTeam } from './team';
 import type { GameProposal } from '../model/ics';
 
@@ -74,6 +74,24 @@ export async function clearResult(id: string): Promise<Game | undefined> {
   const saved = await gamesRepo.put({ ...rest, status: 'SCHEDULED' });
   await loadGames();
   return saved;
+}
+
+/** Azioni registrate (inizio e fine periodo esclusi): 0 vuol dire partita mai iniziata davvero (0-0). */
+export async function gameActionCount(id: string): Promise<number> {
+  return (await eventsRepo.byGame(id)).filter((e) => !e.deleted && e.type !== 'PERIOD_START' && e.type !== 'PERIOD_END').length;
+}
+
+/** Tiene solo il risultato: cancella tutte le azioni (la cancellazione si propaga con la sync) e chiude la partita col punteggio scritto. */
+export async function replaceWithResult(id: string, us: number, them: number): Promise<Game | undefined> {
+  for (const e of await eventsRepo.byGame(id)) if (!e.deleted) await eventsRepo.softDelete(e.id);
+  return updateGame(id, { status: 'CLOSED', scoreUs: us, scoreThem: them, currentPeriod: 0 });
+}
+
+/** Riapre una partita giocata: con statistiche torna in corso, col solo risultato torna da giocare (risultato tolto). */
+export async function reopenGame(id: string): Promise<Game | undefined> {
+  const g = await gamesRepo.get(id);
+  if (!g) return undefined;
+  return isResultOnly(g) ? clearResult(id) : updateGame(id, { status: 'LIVE' });
 }
 
 export async function removeGame(id: string): Promise<void> {

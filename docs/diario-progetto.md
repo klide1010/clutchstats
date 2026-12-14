@@ -243,6 +243,19 @@ Storico delle decisioni prese insieme a Claude. Serve come base per riprendere i
   minuto. Il messaggio di conferma indica il minuto ("Timeout loro · 4:00").
 - "Blocco" nelle statistiche (colonna BL) è il blocco portato (screen/pick) da un nostro giocatore: si conta e basta, non entra nella valutazione.
 
+## 14 dicembre (sera) — riapri/modifica dal calendario, soprannomi e aggiornamento dal menu
+
+- **Calendario, partite giocate**: Riapri (▶), Modifica (matita) e cestino come prima (solo partite da giocare o col solo risultato).
+  - Riapri: con statistiche la partita torna in corso e si apre; col solo risultato il risultato viene tolto e torna da giocare.
+  - Modifica cambia solo il punteggio (l'amichevole si sceglie solo sulle partite da giocare). Regole decise con Andrea: partita mai
+    iniziata (nessuna azione, inizio/fine periodo esclusi) → scrive il risultato; in corso con azioni → chiede se cancellare tutto e
+    tenere solo il risultato; finita con statistiche → chiede conferma di perdere tutte le statistiche. Le azioni sono cancellate
+    (soft delete, si propaga con la sync) e la partita diventa "solo risultato". La matita ora c'è anche sulle partite in corso.
+- **Menu partita**: Cognomi/Soprannomi (prima solo prima della partita) e versione dell'app con "Forza aggiornamento app".
+- **Versione app** = data e ora della build (Roma), anche in `/version.json` (non in precache, letto senza cache). Menu e Impostazioni
+  mostrano versione installata e ultima pubblicata; "Forza aggiornamento" toglie service worker e cache e ricarica dalla rete.
+  I dati in IndexedDB (anche quelli da sincronizzare) restano.
+
 ## Cose aperte
 
 - Roster: numeri di maglia di Gabriele Giuliano, Ripamonti, Silvi e Storto (ora 90–93, inattivi).

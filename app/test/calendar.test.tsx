@@ -1,8 +1,9 @@
-import { it, expect, beforeEach, afterEach } from 'vitest';
+import { it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, fireEvent, screen, cleanup, waitFor } from '@testing-library/preact';
 import { resetDb } from '../src/db';
 import { ensureTeam } from '../src/state/team';
-import { createGame, games, setResult } from '../src/state/games';
+import { createGame, games, setResult, updateGame } from '../src/state/games';
+import { eventsRepo } from '../src/db';
 import { opponentsRepo } from '../src/db';
 import { Calendar, calendarTab } from '../src/pages/Calendar';
 
@@ -40,4 +41,43 @@ it('la matita segna il solo risultato e l\'amichevole', async () => {
   fireEvent.click(screen.getByLabelText(/Amichevole/));
   fireEvent.click(screen.getByRole('button', { name: 'Salva' }));
   await waitFor(() => expect(games.value.find((g) => g.opponentId === 'o2')).toMatchObject({ status: 'CLOSED', scoreUs: 70, scoreThem: 65, friendly: false }));
+});
+
+async function closedWithStats() {
+  await opponentsRepo.put({ id: 'o3', name: 'Stats Team', shortName: 'STA', roster: [] });
+  const g = await createGame({ opponentId: 'o3', date: '2026-10-05T18:00:00.000Z', home: true, useClock: false });
+  await updateGame(g.id, { status: 'CLOSED', currentPeriod: 1 });
+  await eventsRepo.put({ id: 'x1', gameId: g.id, seq: 1, period: 1, side: 'US', type: 'SHOT_2', made: true, playerId: 'p', createdAt: 1 });
+  return g;
+}
+
+it('partita giocata con statistiche: Modifica scrive il risultato solo dopo la conferma di perdere le statistiche', async () => {
+  const g = await closedWithStats();
+  calendarTab.value = 'played';
+  render(<Calendar />);
+  await screen.findByText(/Stats Team/);
+  fireEvent.click(screen.getByRole('button', { name: 'Modifica' }));
+  expect(screen.queryByLabelText(/Amichevole/)).toBeNull(); // solo il punteggio
+  fireEvent.input(screen.getByLabelText('Noi'), { target: { value: '55' } });
+  fireEvent.input(screen.getByLabelText('Loro'), { target: { value: '50' } });
+  const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Salva' }));
+  await waitFor(() => expect(ask).toHaveBeenCalled());
+  expect(String(ask.mock.calls[0][0])).toMatch(/statistiche/);
+  expect(games.value.find((x) => x.id === g.id)!.scoreUs).toBeUndefined();
+  ask.mockReturnValue(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Salva' }));
+  await waitFor(() => expect(games.value.find((x) => x.id === g.id)).toMatchObject({ status: 'CLOSED', scoreUs: 55, scoreThem: 50 }));
+  ask.mockRestore();
+});
+
+it('partita giocata: pulsante Riapri', async () => {
+  const g = await closedWithStats();
+  calendarTab.value = 'played';
+  render(<Calendar />);
+  await screen.findByText(/Stats Team/);
+  const ask = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Riapri partita' }));
+  await waitFor(() => expect(games.value.find((x) => x.id === g.id)!.status).toBe('LIVE'));
+  ask.mockRestore();
 });
