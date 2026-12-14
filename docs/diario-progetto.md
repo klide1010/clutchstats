@@ -256,6 +256,12 @@ Storico delle decisioni prese insieme a Claude. Serve come base per riprendere i
   mostrano versione installata e ultima pubblicata; "Forza aggiornamento" toglie service worker e cache e ricarica dalla rete.
   I dati in IndexedDB (anche quelli da sincronizzare) restano.
 
+## 14 dicembre — chi rilascia
+
+- I rilasci li fa Claude dalla sessione cloud con il token Cloudflare personale dell'ambiente, dopo aver verificato con `wrangler whoami`
+  che l'account sia klide10@gmail.com. Sul Mac il progetto ora usa il profilo `personal` (`scripts/cf-profile.sh personal`); il
+  wrangler globale era stato collegato per sbaglio all'account personale durante un deploy dal Mac col profilo `work`.
+
 ## Cose aperte
 
 - Roster: numeri di maglia di Gabriele Giuliano, Ripamonti, Silvi e Storto (ora 90–93, inattivi).
