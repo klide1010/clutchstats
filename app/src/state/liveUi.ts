@@ -64,6 +64,16 @@ export async function undoLast(lg: LiveGame): Promise<void> {
   }
 }
 
+/** Redo: ripristina l'ultima azione annullata con Undo. */
+export async function redoLast(lg: LiveGame): Promise<void> {
+  try {
+    const e = await lg.redo();
+    if (e) toast(`Ripristinato: ${eventLabel(e, lg.allPlayers.peek())}`, 'ok');
+  } catch {
+    toast('Redo fallito, riprova', 'error');
+  }
+}
+
 /** Tasto "Tiro libero": come le altre azioni, senza giocatore selezionato chiede prima il giocatore. */
 export function onFreeThrowTap(): void {
   if (side.value === 'US' && !selectedPlayerId.value) {

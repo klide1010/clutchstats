@@ -1,4 +1,9 @@
 import type { GameEvent } from '@bkstats/shared';
+import { courtLogo, courtPalette, courtStyle } from '../state/courtStyle';
+import { myTeam } from '../state/team';
+
+/** Logo di riserva se la squadra non ne ha uno (quello dei Fiore Outlanders, in public/). */
+const DEFAULT_LOGO = '/logo-team.png';
 
 interface Props {
   onTap?: (x: number, y: number) => void;
@@ -71,10 +76,33 @@ export function Court({ onTap, onSwipe, shots, class: cls }: Props) {
     if (x < 0 || x > 1 || y < 0 || y > 1) return;
     onTap(Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000);
   };
+  const style = courtStyle.value;
+  const pal = style === 'plain' ? null : courtPalette(style, myTeam.value?.color ?? '#7B3FBF');
+  const pid = pal ? `pq-${style}-${pal.floor.slice(1)}` : '';
+  const logo = pal && courtLogo.value ? myTeam.value?.logoUrl || DEFAULT_LOGO : null;
+  const svgStyle = pal ? `--court-line:${pal.line};--court-rim:${pal.rim}` : undefined;
   return (
-    <svg class={`court${cls ? ' ' + cls : ''}`} viewBox="0 0 150 140" preserveAspectRatio="xMidYMid meet" onClick={handle}
-      onTouchStart={onSwipe ? onTouchStart : undefined} onTouchEnd={onSwipe ? onTouchEnd : undefined}>
-      <rect x="0" y="0" width="150" height="140" class="court-floor" />
+    <svg class={`court${pal ? ' court-wood' : ''}${cls ? ' ' + cls : ''}`} viewBox="0 0 150 140" preserveAspectRatio="xMidYMid meet" onClick={handle}
+      style={svgStyle} onTouchStart={onSwipe ? onTouchStart : undefined} onTouchEnd={onSwipe ? onTouchEnd : undefined}>
+      {pal && (
+        <defs>
+          {/* Doghe del parquet in verticale (verso il canestro), sfalsate. */}
+          <pattern id={pid} patternUnits="userSpaceOnUse" width="12" height="48">
+            <rect x="0" y="0" width="4" height="30" fill={pal.planks[0]} />
+            <rect x="0" y="30" width="4" height="18" fill={pal.planks[1]} />
+            <rect x="4" y="0" width="4" height="12" fill={pal.planks[2]} />
+            <rect x="4" y="12" width="4" height="36" fill={pal.planks[0]} />
+            <rect x="8" y="0" width="4" height="22" fill={pal.planks[1]} />
+            <rect x="8" y="22" width="4" height="26" fill={pal.planks[2]} />
+            <path d="M 4 0 V 48 M 8 0 V 48 M 0 30 H 4 M 4 12 H 8 M 8 22 H 12" stroke="#000" stroke-opacity="0.12" stroke-width="0.15" fill="none" />
+          </pattern>
+          <clipPath id={`${pid}-logo`}><circle cx="75" cy="110" r="22" /></clipPath>
+        </defs>
+      )}
+      <rect x="0" y="0" width="150" height="140" class="court-floor" style={pal ? `fill:url(#${pid})` : undefined} />
+      {pal && <rect x="50.5" y="0" width="49" height="58" fill={pal.paint} fill-opacity={style === 'wood' ? 0.85 : 1} />}
+      {/* Logo in trasparenza, sotto linee e tiri: a metà campo, dove si tira poco. */}
+      {logo && <image href={logo} x="53" y="88" width="44" height="44" opacity="0.24" clip-path={`url(#${pid}-logo)`} preserveAspectRatio="xMidYMid slice" />}
       {/* area dei 3 secondi */}
       <rect x="50.5" y="0" width="49" height="58" class="court-line" />
       <circle cx="75" cy="58" r="18" class="court-line" />
@@ -94,10 +122,13 @@ export function Court({ onTap, onSwipe, shots, class: cls }: Props) {
         const ft = s.type === 'FREE_THROW';
         const r = ft ? 2.2 : 3;
         const cls = (s.made ? 'shot-made' : 'shot-missed') + (ft ? ' shot-ft' : '');
-        return s.made ? (
-          <circle key={s.id} cx={cx} cy={cy} r={r} class={cls} data-cy={cy} />
+        if (s.made) return <circle key={s.id} cx={cx} cy={cy} r={r} class={cls} data-cy={cy} />;
+        const d = `M ${cx - r} ${cy - r} L ${cx + r} ${cy + r} M ${cx + r} ${cy - r} L ${cx - r} ${cy + r}`;
+        // Sul parquet la X ha un contorno chiaro sotto, per staccarsi dal legno e dal colore squadra.
+        return pal ? (
+          <g key={s.id}><path d={d} class="shot-halo" /><path d={d} class={cls} data-cy={cy} /></g>
         ) : (
-          <path key={s.id} d={`M ${cx - r} ${cy - r} L ${cx + r} ${cy + r} M ${cx + r} ${cy - r} L ${cx - r} ${cy + r}`} class={cls} data-cy={cy} />
+          <path key={s.id} d={d} class={cls} data-cy={cy} />
         );
       })}
     </svg>

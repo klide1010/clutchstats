@@ -43,3 +43,13 @@ it('falli di squadra: bonus (rosso) dal 4° fallo del periodo, i tecnici dell\'a
   expect(f.textContent).toBe('F4');
   expect(f.classList.contains('bonus')).toBe(true);
 });
+
+it('Undo e Redo: Redo attivo solo dopo un Undo', async () => {
+  await lg.addEvent({ type: 'STEAL', side: 'US', playerId: 'p0' });
+  const { rerender } = render(<TopBar lg={lg} onSubs={() => undefined} onMenu={() => undefined} />);
+  const redo = () => screen.getByRole('button', { name: /Redo/ }) as HTMLButtonElement;
+  expect(redo().disabled).toBe(true);
+  await lg.undo();
+  rerender(<TopBar lg={lg} onSubs={() => undefined} onMenu={() => undefined} />);
+  expect(redo().disabled).toBe(false);
+});

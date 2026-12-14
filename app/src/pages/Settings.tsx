@@ -7,6 +7,14 @@ import { toast } from '../ui/Toast';
 import { Icon } from '../ui/Icon';
 import { PageTitle } from '../ui/PageTitle';
 import { theme, setTheme } from '../state/theme';
+import { courtLogo, courtStyle, setCourtLogo, setCourtStyle, type CourtStyle } from '../state/courtStyle';
+import { Court } from '../ui/Court';
+
+const COURT_STYLES: { id: CourtStyle; label: string }[] = [
+  { id: 'plain', label: 'Semplice' },
+  { id: 'wood', label: 'Parquet' },
+  { id: 'team', label: 'Colore squadra' },
+];
 
 export function Settings() {
   const [periodMin, setPeriodMin] = useState(10);
@@ -39,6 +47,16 @@ export function Settings() {
           <button class={`seg-btn btn-icon${theme.value === 'dark' ? ' active' : ''}`} onClick={() => void setTheme('dark')}><Icon name="moon" size={16} /> Scuro</button>
           <button class={`seg-btn btn-icon${theme.value === 'light' ? ' active' : ''}`} onClick={() => void setTheme('light')}><Icon name="sun" size={16} /> Chiaro</button>
         </div>
+        <span class="muted">Grafica del campo</span>
+        <div class="seg">
+          {COURT_STYLES.map((c) => (
+            <button key={c.id} class={`seg-btn${courtStyle.value === c.id ? ' active' : ''}`} onClick={() => void setCourtStyle(c.id)}>{c.label}</button>
+          ))}
+        </div>
+        {courtStyle.value !== 'plain' && (
+          <label class="row" style="color:var(--fg)"><input type="checkbox" style="width:auto;flex:0" checked={courtLogo.value} onChange={(e) => void setCourtLogo((e.target as HTMLInputElement).checked)} /> Logo della squadra a metà campo</label>
+        )}
+        <div class="court-preview"><Court /></div>
       </div>
       {team && (
         <div class="card stack">

@@ -1,6 +1,6 @@
 import { periodLengthSec, teamFoulPeriod } from '@bkstats/shared';
 import type { LiveGame } from '../state/liveGame';
-import { undoLast } from '../state/liveUi';
+import { redoLast, undoLast } from '../state/liveUi';
 import { useRef } from 'preact/hooks';
 import { myTeam } from '../state/team';
 import { Icon } from './Icon';
@@ -52,7 +52,9 @@ export function TopBar({ lg, onSubs, onMenu }: Props) {
   const len = periodLengthSec(g, period);
   const progress = g.useClock ? Math.max(0, Math.min(1, 1 - lg.clock.remainingSec.value / len)) : 0;
 
+  // Pulsanti fuori dall'header: sul telefono restano sotto il punteggio, sul tablet orizzontale vanno sopra il pannello azioni.
   return (
+    <>
     <header class="topbar">
       <div class="score">
         <span class="score-team">{myTeam.value?.logoUrl ? <img src={myTeam.value.logoUrl} alt="" class="score-logo" /> : null}{myTeam.value?.name ?? 'Noi'}</span>
@@ -71,11 +73,13 @@ export function TopBar({ lg, onSubs, onMenu }: Props) {
         <span class="score-team">{lg.opponent.value.name}</span>
         <span class="score-row"><span class="score-meta"><span class="timeouts" title="Timeout loro">TO {themTO}</span> · <span class={`fouls${themFouls >= 4 ? ' bonus' : ''}`}>F{themFouls}</span></span><span class="score-num">{bs.score.them}</span></span>
       </div>
+    </header>
       <div class="topbar-actions">
         <button class="btn btn-sm btn-icon" disabled={!lg.canUndo.value} onClick={() => void undoLast(lg)}><Icon name="undo" size={16} class="ic-data" /> Undo</button>
+        <button class="btn btn-sm btn-icon" disabled={!lg.canRedo.value} onClick={() => void redoLast(lg)}><Icon name="redo" size={16} class="ic-data" /> Redo</button>
         <button class="btn btn-sm btn-icon" onClick={onSubs}><Icon name="swap" size={16} class="ic-data" /> Cambi</button>
         <button class="btn btn-sm btn-icon icon-only" onClick={onMenu} aria-label="Menu"><Icon name="menu" size={18} /></button>
       </div>
-    </header>
+    </>
   );
 }

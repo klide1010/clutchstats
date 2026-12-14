@@ -224,6 +224,21 @@ Storico delle decisioni prese insieme a Claude. Serve come base per riprendere i
   giocatori: solo chi tira, 1/2/3, Segnato/Sbagliato e **"Annulla ultimo"**, che toglie l'ultimo libero registrato dal popup (l'Undo
   in alto è coperto dallo sfondo del popup).
 
+## 14 dicembre — Redo, barra della sfida su tablet, parquet
+
+- **Redo** accanto a Undo: ripristina in ordine inverso le azioni annullate con Undo (stesso evento, non cancellato e con `updatedAt`
+  nuovo, quindi la sync lo propaga). La pila è solo in memoria e si svuota appena si registra un'azione nuova (o con "Riparti da zero").
+  Messaggio verde "Ripristinato: …".
+- **Tablet orizzontale**: la barra della sfida (punteggio, quarto, cronometro) è larga quanto il campo invece che tutto lo schermo;
+  Undo/Redo/Cambi/menu stanno in cima al pannello di destra, sopra Noi/Loro, più grandi (icona sopra la scritta). Sul telefono e sul
+  tablet verticale restano sotto il punteggio (più alti sul tablet). I pulsanti ora sono fuori dall'`header` per poterli mettere nella griglia.
+- **Grafica del campo** (Impostazioni → Aspetto, salvata sul dispositivo): Semplice (come prima), Parquet (legno con area dei 3 secondi nel
+  colore squadra), Colore squadra (parquet tinto col colore squadra, linee bianche o blu notte secondo il contrasto). Con il parquet il logo
+  della squadra (o `public/logo-team.png` se la squadra non ne ha uno) sta a metà campo, tondo e al 24% di opacità, sotto linee e tiri,
+  dove si tira poco; si può togliere. I tiri sul parquet hanno un contorno bianco per restare leggibili. Vale anche per la mappa tiri
+  nelle statistiche.
+- "Blocco" nelle statistiche (colonna BL) è il blocco portato (screen/pick) da un nostro giocatore: si conta e basta, non entra nella valutazione.
+
 ## Cose aperte
 
 - Roster: numeri di maglia di Gabriele Giuliano, Ripamonti, Silvi e Storto (ora 90–93, inattivi).

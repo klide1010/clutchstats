@@ -37,9 +37,13 @@ export interface LiveGame {
   /** Tecnici di allenatore (C) e panchina (B) per lato, ed espulsione dell'allenatore. */
   coach: ReadonlySignal<Record<'US' | 'THEM', { coach: number; bench: number; disqualified: boolean }>>;
   canUndo: ReadonlySignal<boolean>;
+  /** C'è un'azione annullata con Undo da ripristinare (si svuota appena si registra un'azione nuova). */
+  canRedo: ReadonlySignal<boolean>;
   lastEventLabel: ReadonlySignal<string>;
   addEvent(input: AddEventInput): Promise<GameEvent>;
   undo(): Promise<GameEvent | null>;
+  /** Ripristina l'ultima azione annullata con undo(). */
+  redo(): Promise<GameEvent | null>;
   deleteEvent(id: string): Promise<void>;
   startPeriod(): Promise<void>;
   endPeriod(): Promise<void>;
@@ -152,6 +156,9 @@ export async function openLiveGame(gameId: string): Promise<LiveGame> {
   const lastFoulOf = (playerId: string): GameEvent | null => [...live.value].reverse().find((e) => e.type === 'FOUL' && e.side === 'US' && e.playerId === playerId) ?? null;
   const undoable = computed(() => [...live.value].reverse().find((e) => e.type !== 'PERIOD_START' && e.type !== 'PERIOD_END') ?? null);
   const canUndo = computed(() => undoable.value !== null);
+  /** Id delle azioni annullate con undo(), l'ultima in fondo: solo in memoria, per questa schermata. */
+  const redoStack = signal<string[]>([]);
+  const canRedo = computed(() => redoStack.value.length > 0);
   const lastEventLabel = computed(() => { const l = live.value; return l.length ? eventLabel(l[l.length - 1], players.value) : ''; });
 
   const saveGame = async (patch: Partial<Game>) => {
@@ -164,6 +171,7 @@ export async function openLiveGame(gameId: string): Promise<LiveGame> {
   const persist = async (partial: Omit<GameEvent, 'id' | 'gameId' | 'seq' | 'updatedAt' | 'deleted' | 'createdAt'>): Promise<GameEvent> => {
     const ev = await eventsRepo.put({ id: newId(), gameId, seq: nextSeq(), createdAt: Date.now(), ...partial });
     events.value = [...events.value, ev];
+    redoStack.value = [];
     return ev;
   };
 
@@ -196,7 +204,21 @@ export async function openLiveGame(gameId: string): Promise<LiveGame> {
     const target = undoable.value;
     if (!target) return null;
     await markDeleted(target);
+    redoStack.value = [...redoStack.value, target.id];
     return target;
+  };
+
+  const redo = async (): Promise<GameEvent | null> => {
+    const stack = redoStack.value;
+    if (stack.length === 0) return null;
+    const id = stack[stack.length - 1];
+    redoStack.value = stack.slice(0, -1);
+    const target = events.value.find((e) => e.id === id);
+    if (!target) return null;
+    if (!target.deleted) return target; // già ripristinato (es. dalla sync): niente da fare
+    const restored = await eventsRepo.put({ ...target, deleted: false });
+    events.value = events.value.map((x) => (x.id === id ? restored : x));
+    return restored;
   };
 
   const deleteEvent = async (id: string) => {
@@ -273,6 +295,7 @@ export async function openLiveGame(gameId: string): Promise<LiveGame> {
     const now = Date.now();
     for (const e of events.value) if (!e.deleted) await eventsRepo.softDelete(e.id);
     events.value = events.value.map((e) => (e.deleted ? e : { ...e, deleted: true, updatedAt: now }));
+    redoStack.value = [];
     clock.reset(periodLengthSec(game.value, 1));
     await saveGame({ status: 'SCHEDULED', currentPeriod: 0, starters: [], ownerDevice: deviceId });
   };
@@ -307,8 +330,8 @@ export async function openLiveGame(gameId: string): Promise<LiveGame> {
   });
 
   return {
-    game, events, players, allPlayers, opponent, clock, boxScore, onCourt, bench, periodOpen, lineupPhase, foreignLive, fouledOut, foulStatus, coach, canUndo, lastEventLabel,
-    addEvent, undo, deleteEvent, startPeriod, endPeriod, substitute, setStarters, setPeriodLineup, setRoster, takeOver, restartFromScratch, addOpponentNumber, jerseyNumbers, lastFoulOf, closeGame, reload,
+    game, events, players, allPlayers, opponent, clock, boxScore, onCourt, bench, periodOpen, lineupPhase, foreignLive, fouledOut, foulStatus, coach, canUndo, canRedo, lastEventLabel,
+    addEvent, undo, redo, deleteEvent, startPeriod, endPeriod, substitute, setStarters, setPeriodLineup, setRoster, takeOver, restartFromScratch, addOpponentNumber, jerseyNumbers, lastFoulOf, closeGame, reload,
     dispose: () => { stopSyncWatch(); clock.dispose(); },
   };
 }

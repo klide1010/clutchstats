@@ -356,3 +356,40 @@ it('setPeriodLineup is refused during a period, with the wrong count or a fouled
   await lg.setPeriodLineup(ids.slice(1, 6));
   expect(lg.onCourt.value).not.toContain(ids[0]);
 });
+
+it('redo ripristina le azioni annullate in ordine inverso, e una nuova azione svuota il redo', async () => {
+  await lg.setStarters(ids.slice(0, 5));
+  await lg.startPeriod();
+  expect(lg.canRedo.value).toBe(false);
+  expect(await lg.redo()).toBeNull();
+  await lg.addEvent({ type: 'STEAL', side: 'US', playerId: ids[0] });
+  await lg.addEvent({ type: 'BLOCK', side: 'US', playerId: ids[1] });
+  await lg.undo();
+  await lg.undo();
+  expect(lg.canRedo.value).toBe(true);
+  const r1 = await lg.redo();
+  expect(r1!.type).toBe('STEAL');
+  expect(lg.boxScore.value.players.find((p) => p.playerId === ids[0])!.stl).toBe(1);
+  const r2 = await lg.redo();
+  expect(r2!.type).toBe('BLOCK');
+  expect(lg.canRedo.value).toBe(false);
+  const stored = await eventsRepo.byGame(lg.game.value.id);
+  expect(stored.filter((e) => e.deleted)).toHaveLength(0);
+  // undo + nuova azione: il redo non è più disponibile
+  await lg.undo();
+  expect(lg.canRedo.value).toBe(true);
+  await lg.addEvent({ type: 'TURNOVER', side: 'US', playerId: ids[2] });
+  expect(lg.canRedo.value).toBe(false);
+});
+
+it('redo di un evento ripristinato altrove (sync) viene saltato', async () => {
+  await lg.setStarters(ids.slice(0, 5));
+  await lg.startPeriod();
+  const e = await lg.addEvent({ type: 'STEAL', side: 'US', playerId: ids[0] });
+  await lg.undo();
+  await lg.deleteEvent(e.id); // già cancellato: nessun effetto
+  expect(lg.canRedo.value).toBe(true);
+  const r = await lg.redo();
+  expect(r!.id).toBe(e.id);
+  expect(lg.canRedo.value).toBe(false);
+});
