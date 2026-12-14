@@ -74,6 +74,37 @@ export async function redoLast(lg: LiveGame): Promise<void> {
   }
 }
 
+function mmss(sec: number): string {
+  const s = Math.max(0, Math.round(sec));
+  const r = s % 60;
+  return `${Math.floor(s / 60)}:${r < 10 ? '0' : ''}${r}`;
+}
+
+/** Timeout a periodo aperto senza cronometro: va chiesto il minuto sul tabellone (come per i cambi). */
+export function timeoutNeedsMinute(lg: LiveGame): boolean {
+  return !lg.game.peek().useClock && lg.periodOpen.peek();
+}
+
+/** Minuto proposto per un timeout senza cronometro: l'ultimo tempo noto del periodo, altrimenti l'inizio. */
+export function timeoutDefaultSec(lg: LiveGame, periodLenSec: number): number {
+  const period = lg.game.peek().currentPeriod;
+  const timed = lg.events.peek().filter((e) => !e.deleted && e.period === period && e.clockSec !== undefined);
+  return timed.length ? timed[timed.length - 1].clockSec! : periodLenSec;
+}
+
+/** Registra un timeout (dai pulsanti accanto ai punteggi), con il minuto nel messaggio. È un'azione come le altre: Undo e Redo valgono. */
+export async function recordTimeout(lg: LiveGame, who: Side, clockSec?: number): Promise<boolean> {
+  try {
+    const ev = await lg.addEvent({ type: 'TIMEOUT', side: who, clockSec });
+    const when = ev.clockSec !== undefined ? ` · ${mmss(ev.clockSec)}` : ' · tra i periodi';
+    toast(`Timeout ${who === 'US' ? 'noi' : 'loro'}${when}`, 'ok', 1500);
+    return true;
+  } catch (err) {
+    toast(err instanceof Error && err.message === 'Partita chiusa' ? err.message : 'Salvataggio fallito, riprova', 'error');
+    return false;
+  }
+}
+
 /** Tasto "Tiro libero": come le altre azioni, senza giocatore selezionato chiede prima il giocatore. */
 export function onFreeThrowTap(): void {
   if (side.value === 'US' && !selectedPlayerId.value) {

@@ -234,9 +234,13 @@ Storico delle decisioni prese insieme a Claude. Serve come base per riprendere i
   tablet verticale restano sotto il punteggio (più alti sul tablet). I pulsanti ora sono fuori dall'`header` per poterli mettere nella griglia.
 - **Grafica del campo** (Impostazioni → Aspetto, salvata sul dispositivo): Semplice (come prima), Parquet (legno con area dei 3 secondi nel
   colore squadra), Colore squadra (parquet tinto col colore squadra, linee bianche o blu notte secondo il contrasto). Con il parquet il logo
-  della squadra (o `public/logo-team.png` se la squadra non ne ha uno) sta a metà campo, tondo e al 24% di opacità, sotto linee e tiri,
-  dove si tira poco; si può togliere. I tiri sul parquet hanno un contorno bianco per restare leggibili. Vale anche per la mappa tiri
+  della squadra (o `public/logo-team.png` se la squadra non ne ha uno) sta nel cerchio del tiro libero, tondo e al 24% di opacità,
+  sotto linee e tiri; si può togliere. I tiri sul parquet hanno un contorno bianco per restare leggibili. Vale anche per la mappa tiri
   nelle statistiche.
+- **Timeout accanto ai punteggi**: pulsante con l'icona e il numero di timeout già chiamati, accanto al punteggio di ciascuna squadra;
+  tolti dalle azioni e dal menu partita. Sono eventi come gli altri (Undo/Redo valgono). Col cronometro prendono il tempo in automatico;
+  senza cronometro, a periodo aperto, chiedono i minuti sul tabellone (proposto l'ultimo tempo noto del periodo); tra i periodi niente
+  minuto. Il messaggio di conferma indica il minuto ("Timeout loro · 4:00").
 - "Blocco" nelle statistiche (colonna BL) è il blocco portato (screen/pick) da un nostro giocatore: si conta e basta, non entra nella valutazione.
 
 ## Cose aperte

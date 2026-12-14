@@ -53,3 +53,11 @@ it('Undo e Redo: Redo attivo solo dopo un Undo', async () => {
   rerender(<TopBar lg={lg} onSubs={() => undefined} onMenu={() => undefined} />);
   expect(redo().disabled).toBe(false);
 });
+
+it('timeout: pulsanti con icona accanto ai punteggi', async () => {
+  const calls: string[] = [];
+  render(<TopBar lg={lg} onSubs={() => undefined} onMenu={() => undefined} onTimeout={(s) => calls.push(s)} />);
+  screen.getByRole('button', { name: 'Timeout noi' }).click();
+  screen.getByRole('button', { name: 'Timeout loro' }).click();
+  expect(calls).toEqual(['US', 'THEM']);
+});

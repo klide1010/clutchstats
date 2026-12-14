@@ -14,7 +14,6 @@ const ACTIONS: Action[] = [
   { type: 'FOUL', label: 'Fallo', icon: 'alert' },
   { type: 'FOUL_DRAWN', label: 'Fallo subito', icon: 'alertCircle', usOnly: true },
   { type: 'SCREEN', label: 'Blocco', icon: 'square', usOnly: true },
-  { type: 'TIMEOUT', label: 'Timeout', icon: 'pause' },
   { type: 'FREE_THROW', label: 'Tiro libero', icon: 'target' },
 ];
 

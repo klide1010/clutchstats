@@ -9,6 +9,8 @@ interface Props {
   lg: LiveGame;
   onSubs: () => void;
   onMenu: () => void;
+  /** Timeout chiamato da una squadra (pulsante con l'icona accanto al punteggio). */
+  onTimeout?: (side: 'US' | 'THEM') => void;
 }
 
 export function fmtClock(sec: number): string {
@@ -22,7 +24,7 @@ export function periodName(period: number, regulation: number): string {
   return period <= regulation ? `${period}º QUARTO` : `SUPPL. ${period - regulation}`;
 }
 
-export function TopBar({ lg, onSubs, onMenu }: Props) {
+export function TopBar({ lg, onSubs, onMenu, onTimeout }: Props) {
   const g = lg.game.value;
   const bs = lg.boxScore.value;
   const period = Math.max(1, g.currentPeriod);
@@ -58,7 +60,7 @@ export function TopBar({ lg, onSubs, onMenu }: Props) {
     <header class="topbar">
       <div class="score">
         <span class="score-team">{myTeam.value?.logoUrl ? <img src={myTeam.value.logoUrl} alt="" class="score-logo" /> : null}{myTeam.value?.name ?? 'Noi'}</span>
-        <span class="score-row"><span class="score-num">{bs.score.us}</span><span class="score-meta"><span class={`fouls${usFouls >= 4 ? ' bonus' : ''}`}>F{usFouls}</span> · <span class="timeouts" title="Timeout noi">TO {usTO}</span></span></span>
+        <span class="score-row"><span class="score-num">{bs.score.us}</span><span class="score-meta"><span class={`fouls${usFouls >= 4 ? ' bonus' : ''}`}>F{usFouls}</span></span><button class="to-btn" aria-label="Timeout noi" title="Timeout noi" onClick={() => onTimeout?.('US')}><Icon name="pause" size={18} /><span class="timeouts">{usTO}</span></button></span>
       </div>
       <div class="center">
         <span class="period">{periodName(g.currentPeriod, g.periodsRegulation)}</span>
@@ -71,7 +73,7 @@ export function TopBar({ lg, onSubs, onMenu }: Props) {
       </div>
       <div class="score them">
         <span class="score-team">{lg.opponent.value.name}</span>
-        <span class="score-row"><span class="score-meta"><span class="timeouts" title="Timeout loro">TO {themTO}</span> · <span class={`fouls${themFouls >= 4 ? ' bonus' : ''}`}>F{themFouls}</span></span><span class="score-num">{bs.score.them}</span></span>
+        <span class="score-row"><button class="to-btn" aria-label="Timeout loro" title="Timeout loro" onClick={() => onTimeout?.('THEM')}><Icon name="pause" size={18} /><span class="timeouts">{themTO}</span></button><span class="score-meta"><span class={`fouls${themFouls >= 4 ? ' bonus' : ''}`}>F{themFouls}</span></span><span class="score-num">{bs.score.them}</span></span>
       </div>
     </header>
       <div class="topbar-actions">

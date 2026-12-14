@@ -4,7 +4,7 @@ import { ensureTeam, savePlayer } from '../src/state/team';
 import { findOrCreateOpponent, opponents } from '../src/state/opponents';
 import { createGame, games } from '../src/state/games';
 import { openLiveGame, type LiveGame } from '../src/state/liveGame';
-import { side, selectedPlayerId, selectedJersey, pendingAction, resetSelection, onPlayerTap, onActionTap, lastToast, freeThrowOpen, onFreeThrowTap, undoLast } from '../src/state/liveUi';
+import { side, selectedPlayerId, selectedJersey, pendingAction, resetSelection, onPlayerTap, onActionTap, lastToast, freeThrowOpen, onFreeThrowTap, undoLast, timeoutNeedsMinute, recordTimeout, redoLast } from '../src/state/liveUi';
 
 let lg: LiveGame;
 let ids: string[];
@@ -120,4 +120,24 @@ it('Tiro libero con il giocatore già scelto, o per gli avversari, apre subito i
   side.value = 'THEM';
   onFreeThrowTap();
   expect(freeThrowOpen.value).toBe(true);
+});
+
+it('timeout senza cronometro: chiede il minuto e lo registra; il messaggio lo indica; undo e redo valgono', async () => {
+  expect(timeoutNeedsMinute(lg)).toBe(true);
+  await recordTimeout(lg, 'THEM', 4 * 60);
+  expect(last()).toMatchObject({ type: 'TIMEOUT', side: 'THEM', clockSec: 240 });
+  expect(lastToast.value?.message).toContain('Timeout');
+  expect(lastToast.value?.message).toContain('4:00');
+  expect(lg.boxScore.value.opponent.timeouts).toBe(1);
+  await undoLast(lg);
+  expect(lg.boxScore.value.opponent.timeouts).toBe(0);
+  await redoLast(lg);
+  expect(lg.boxScore.value.opponent.timeouts).toBe(1);
+});
+
+it('timeout tra un periodo e l\'altro: nessun minuto da chiedere', async () => {
+  await lg.endPeriod();
+  expect(timeoutNeedsMinute(lg)).toBe(false);
+  await recordTimeout(lg, 'US');
+  expect(last()).toMatchObject({ type: 'TIMEOUT', side: 'US' });
 });

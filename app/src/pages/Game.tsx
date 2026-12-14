@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
-import { shotValueFromPosition, type FoulKind } from '@bkstats/shared';
+import { periodLengthSec, shotValueFromPosition, type FoulKind, type Side } from '@bkstats/shared';
 import { openLiveGame, type LiveGame } from '../state/liveGame';
-import { side, selectedPlayerId, selectedJersey, pendingAction, pendingShot, pendingFoulKind, resetSelection, onPlayerTap, onActionTap, freeThrowOpen, onFreeThrowTap } from '../state/liveUi';
+import { side, selectedPlayerId, selectedJersey, pendingAction, pendingShot, pendingFoulKind, resetSelection, onPlayerTap, onActionTap, freeThrowOpen, onFreeThrowTap, recordTimeout, timeoutNeedsMinute, timeoutDefaultSec } from '../state/liveUi';
+import { MinutePicker } from '../ui/MinutePicker';
 import { eventLabel } from '../state/liveGame';
 import { TopBar } from '../ui/TopBar';
 import { Court } from '../ui/Court';
@@ -95,6 +96,8 @@ export function Game({ id }: { id: string }) {
   const [panel, setPanel] = useState<'none' | 'subs' | 'menu'>('none');
   const [subsOut, setSubsOut] = useState<string | null>(null);
   const [foulOutDismissed, setFoulOutDismissed] = useState<string | null>(null);
+  /** Timeout in attesa del minuto (partita senza cronometro). */
+  const [timeoutAsk, setTimeoutAsk] = useState<Side | null>(null);
 
   useEffect(() => {
     let disposed = false;
@@ -223,7 +226,8 @@ export function Game({ id }: { id: string }) {
 
   return (
     <div class="game">
-      <TopBar lg={lg} onSubs={() => { setSubsOut(null); setPanel('subs'); }} onMenu={() => setPanel('menu')} />
+      <TopBar lg={lg} onSubs={() => { setSubsOut(null); setPanel('subs'); }} onMenu={() => setPanel('menu')}
+        onTimeout={(who) => { if (timeoutNeedsMinute(lg)) setTimeoutAsk(who); else void recordTimeout(lg, who); }} />
       <div class="side-toggle seg">
         <button class={`seg-btn${side.value === 'US' ? ' active' : ''}`} onClick={() => setSide('US')}>Noi</button>
         <button class={`seg-btn${side.value === 'THEM' ? ' active' : ''}`} onClick={() => setSide('THEM')}>Loro</button>
@@ -268,6 +272,18 @@ export function Game({ id }: { id: string }) {
           </div>
         </div>
       )}
+      {timeoutAsk && (() => {
+        const len = periodLengthSec(lg.game.value, Math.max(1, lg.game.value.currentPeriod));
+        return (
+          <div class="popup-backdrop" onClick={() => setTimeoutAsk(null)}>
+            <div class="popup" onClick={(e) => e.stopPropagation()}>
+              <strong class="card-title"><Icon name="pause" size={18} /> Timeout {timeoutAsk === 'US' ? 'noi' : lg.opponent.value.name}</strong>
+              <MinutePicker maxMin={len / 60} defaultMin={Math.round(timeoutDefaultSec(lg, len) / 60)}
+                onConfirm={(left) => { const who = timeoutAsk; setTimeoutAsk(null); void recordTimeout(lg, who, left * 60); }} onCancel={() => setTimeoutAsk(null)} />
+            </div>
+          </div>
+        );
+      })()}
       {panel === 'menu' && <GameMenu lg={lg} onClose={() => setPanel('none')} />}
     </div>
   );

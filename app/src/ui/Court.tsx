@@ -96,13 +96,13 @@ export function Court({ onTap, onSwipe, shots, class: cls }: Props) {
             <rect x="8" y="22" width="4" height="26" fill={pal.planks[2]} />
             <path d="M 4 0 V 48 M 8 0 V 48 M 0 30 H 4 M 4 12 H 8 M 8 22 H 12" stroke="#000" stroke-opacity="0.12" stroke-width="0.15" fill="none" />
           </pattern>
-          <clipPath id={`${pid}-logo`}><circle cx="75" cy="110" r="22" /></clipPath>
+          <clipPath id={`${pid}-logo`}><circle cx="75" cy="58" r="17.5" /></clipPath>
         </defs>
       )}
       <rect x="0" y="0" width="150" height="140" class="court-floor" style={pal ? `fill:url(#${pid})` : undefined} />
       {pal && <rect x="50.5" y="0" width="49" height="58" fill={pal.paint} fill-opacity={style === 'wood' ? 0.85 : 1} />}
-      {/* Logo in trasparenza, sotto linee e tiri: a metà campo, dove si tira poco. */}
-      {logo && <image href={logo} x="53" y="88" width="44" height="44" opacity="0.24" clip-path={`url(#${pid}-logo)`} preserveAspectRatio="xMidYMid slice" />}
+      {/* Logo in trasparenza nel cerchio del tiro libero, sotto linee e tiri. */}
+      {logo && <image href={logo} x="57.5" y="40.5" width="35" height="35" opacity="0.24" clip-path={`url(#${pid}-logo)`} preserveAspectRatio="xMidYMid slice" />}
       {/* area dei 3 secondi */}
       <rect x="50.5" y="0" width="49" height="58" class="court-line" />
       <circle cx="75" cy="58" r="18" class="court-line" />

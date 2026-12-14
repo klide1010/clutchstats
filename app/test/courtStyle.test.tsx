@@ -63,3 +63,11 @@ it('la scelta si salva e si ricarica', async () => {
   expect(courtLogo.value).toBe(false);
   expect(await meta.get('courtStyle')).toBe('team');
 });
+
+it('il logo sta nel cerchio del tiro libero', () => {
+  courtStyle.value = 'wood';
+  const { container } = render(<Court />);
+  const clip = container.querySelector('clipPath circle')!;
+  expect(clip.getAttribute('cx')).toBe('75');
+  expect(clip.getAttribute('cy')).toBe('58');
+});

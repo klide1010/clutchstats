@@ -222,12 +222,18 @@ input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: 0
 .score-team { font-size: 0.7rem; color: var(--muted); font-weight: 600; font-family: var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: inline-flex; align-items: center; }
 .score-team .score-logo { margin-right: 4px; }
 .score-row { display: flex; align-items: baseline; }
+.score-row > .score-meta { align-self: flex-end; margin-bottom: 2px; }
 .score-row > * + * { margin-left: 8px; }
 .score-num { font-size: 2.4rem; font-weight: 700; line-height: 1; font-family: var(--font-display); font-variant-numeric: tabular-nums; }
 .score-meta { font-size: 0.7rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .fouls { font-weight: 600; }
 .fouls.bonus { color: var(--err); font-weight: 700; }
 .timeouts { font-weight: 600; }
+/* Timeout: pulsante con la sola icona (e il numero già chiamati) accanto al punteggio. */
+.to-btn { display: inline-flex; align-items: center; background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--data); border-radius: 999px; padding: 2px 8px 2px 5px; min-height: 30px; font-family: var(--font-display); font-size: 1rem; line-height: 1; align-self: center; }
+.to-btn > .icon { margin-right: 4px; }
+.to-btn .timeouts { color: var(--fg); font-weight: 700; }
+.to-btn:active { background: var(--primary-soft); }
 .center { display: flex; flex-direction: column; align-items: center; }
 .center > * + * { margin-top: 2px; }
 .period { font-size: 0.75rem; font-weight: 700; color: var(--accent-text); font-family: var(--font-display); letter-spacing: 0.12em; white-space: nowrap; }
