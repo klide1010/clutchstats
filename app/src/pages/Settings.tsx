@@ -10,7 +10,7 @@ import { theme, setTheme } from '../state/theme';
 import { courtLogo, courtStyle, setCourtLogo, setCourtStyle, type CourtStyle } from '../state/courtStyle';
 import { Court } from '../ui/Court';
 import { AppUpdate } from '../ui/AppUpdate';
-import { APP_BUILD } from '../state/appVersion';
+import { APP_VERSION } from '../state/appVersion';
 
 const COURT_STYLES: { id: CourtStyle; label: string }[] = [
   { id: 'plain', label: 'Semplice' },
@@ -80,8 +80,11 @@ export function Settings() {
         <button class="btn btn-block btn-icon" onClick={() => { void setToken(null); }}><Icon name="logout" size={18} /> Esci</button>
         <button class="btn btn-block btn-icon btn-danger" onClick={wipe}><Icon name="trash" size={18} /> Cancella dati locali</button>
       </div>
-      <div class="card stack"><AppUpdate /></div>
-      <p class="muted" style="text-align:center">ClutchStats · {APP_BUILD}</p>
+      <div class="card stack">
+        <strong class="card-title"><Icon name="file" size={18} /> App</strong>
+        <span><b class="display" style="font-size:1.4rem">ClutchStats {APP_VERSION}</b></span>
+        <AppUpdate />
+      </div>
     </main>
   );
 }

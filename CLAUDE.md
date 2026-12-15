@@ -33,6 +33,8 @@ Nome pubblico **ClutchStats**; `bkstats` resta il nome tecnico (repo, Worker, UR
 - **Rilasci li fa Claude dalla sessione cloud** (deciso con Andrea il 14/12): l'ambiente ha `CLOUDFLARE_API_TOKEN` dell'account personale.
   Prima di ogni deploy: `cd worker && npx wrangler whoami` deve dire klide10@gmail.com (altrimenti fermarsi e avvisare),
   poi `npx wrangler d1 migrations list bkstats --remote`, poi `npm run deploy` e verifica di `/version.json`. Non mandare Andrea sul Mac.
+- Numero di versione in `app/package.json` (1.0.0 dal 15/12), mostrato in Impostazioni → App e nel menu partita insieme alla build
+  (data e ora): alzarlo a ogni rilascio, patch per correzioni (1.0.1), minor per novità (1.1.0).
 - Produzione: https://bkstats.klide10.workers.dev
 
 ## Modo di lavorare concordato

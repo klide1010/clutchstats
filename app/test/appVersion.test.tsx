@@ -1,7 +1,10 @@
 import { it, expect, vi, afterEach } from 'vitest';
-import { APP_BUILD, fetchLatestBuild, forceUpdate } from '../src/state/appVersion';
+import { APP_BUILD, APP_VERSION, fetchLatestBuild, forceUpdate } from '../src/state/appVersion';
+import { render, screen, cleanup } from '@testing-library/preact';
+import { AppUpdate } from '../src/ui/AppUpdate';
+import pkg from '../package.json';
 
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 it('versione della build disponibile', () => {
   expect(typeof APP_BUILD).toBe('string');
@@ -30,4 +33,12 @@ it('forceUpdate toglie service worker e cache, poi ricarica', async () => {
   expect(del).toHaveBeenCalledWith('a');
   expect(del).toHaveBeenCalledWith('b');
   expect(reload).toHaveBeenCalled();
+});
+
+it('numero di versione dal package.json dell\'app, mostrato insieme alla build', () => {
+  expect(APP_VERSION).toBe(pkg.version);
+  expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+  render(<AppUpdate />);
+  expect(screen.getByText(new RegExp(`Versione ${APP_VERSION.replace(/\./g, '\\.')}`))).toBeTruthy();
 });

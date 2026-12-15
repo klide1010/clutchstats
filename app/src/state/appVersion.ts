@@ -1,4 +1,7 @@
 /** Versione dell'app: data e ora della build (fuso di Roma), scritta anche in /version.json a ogni build (vite.config.ts). */
+/** Numero di versione (app/package.json, si alza a ogni rilascio). */
+export const APP_VERSION: string = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0';
+
 export const APP_BUILD: string = typeof __APP_BUILD__ === 'string' ? __APP_BUILD__ : 'dev';
 
 /** Ultima versione pubblicata, letta dal server saltando ogni cache. null se offline o non disponibile (es. in sviluppo). */

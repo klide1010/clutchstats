@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { APP_BUILD, fetchLatestBuild, forceUpdate } from '../state/appVersion';
+import { APP_BUILD, APP_VERSION, fetchLatestBuild, forceUpdate } from '../state/appVersion';
 import { Icon } from './Icon';
 import { toast } from './Toast';
 
@@ -16,7 +16,7 @@ export function AppUpdate() {
   return (
     <div class="stack app-update">
       <span class="muted" style="font-size:0.85rem">
-        Versione app {APP_BUILD}
+        Versione {APP_VERSION} · build {APP_BUILD}
         {latest === undefined ? '' : latest === null ? ' · ultima non verificabile' : outdated ? ` · disponibile ${latest}` : ' · aggiornata'}
       </span>
       <button class={`btn btn-block btn-icon${outdated ? ' btn-primary' : ''}`} onClick={run}><Icon name="sync" size={18} /> Forza aggiornamento app</button>

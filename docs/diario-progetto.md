@@ -268,6 +268,12 @@ Storico delle decisioni prese insieme a Claude. Serve come base per riprendere i
   così punteggi e lettere sono incolonnati (`ui/GameScore.tsx`). Nel calendario ogni partita è una griglia: pallino | partita | risultato,
   e sotto, allineate a destra, le azioni con icona e scritta (Riapri, Modifica, Elimina) al posto delle sole icone.
 
+## 15 dicembre — versione 1.0.0
+
+- Numero di versione vero (`app/package.json`, ora **1.0.0**) oltre alla build (data e ora). In Impostazioni c'è il riquadro **App**
+  con "ClutchStats 1.0.0", versione e build, ultima pubblicata e "Forza aggiornamento app"; lo stesso testo nel menu partita.
+  `/version.json` contiene versione e build. Si alza a ogni rilascio (patch correzioni, minor novità). Chiusi qui gli sviluppi del giro.
+
 ## Cose aperte
 
 - Roster: numeri di maglia di Gabriele Giuliano, Ripamonti, Silvi e Storto (ora 90–93, inattivi).
